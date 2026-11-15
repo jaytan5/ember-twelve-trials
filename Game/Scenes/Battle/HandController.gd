@@ -4,6 +4,10 @@ const CARD_SIZE = Vector2(190, 286)
 const HOVER_SCALE = 1.2
 const AVAILABILITY_SHADER = preload("res://Game/Scenes/Battle/HandAvailability.gdshader")
 const ART_WINDOW_SHADER = preload("res://Game/Scenes/Card/CardArtWindow.gdshader")
+@export var center_offset_x: float = 0.0
+@export var fan_radius: float = 2200.0
+@export var edge_padding: float = 8.0
+@export var bottom_clearance: float = 37.0
 var ui: Control
 var cards: Control
 var slots: Array[Dictionary] = []
@@ -22,6 +26,10 @@ var ready_for_input = false
 var has_pointer = false
 
 func setup(host: Control) -> void:
+ # The saved cards are editor examples; live cards always come from combat state.
+ for child in get_children():
+  remove_child(child)
+  child.queue_free()
  ui = host
  name = "HandScroll"
  custom_minimum_size = Vector2(0, 304)
@@ -81,15 +89,32 @@ func arrange(animated: bool) -> void:
  arranging = true
  slots.clear()
  var count = cards.get_child_count()
- var center = clampf(ui.size.x * 0.5 - global_position.x, CARD_SIZE.x * 0.6, size.x - CARD_SIZE.x * 0.6)
- var usable = minf(maxf(0, (minf(center, size.x - center) - CARD_SIZE.x * 0.5 - 40) * 2), 1000.0)
- var step = minf(CARD_SIZE.x + 12, usable / maxf(1.0, count - 1))
+ var center = clampf(size.x * 0.5 + center_offset_x, CARD_SIZE.x * 0.6, size.x - CARD_SIZE.x * 0.6)
+ var radius = maxf(fan_radius, size.x)
+ var tallest = CARD_SIZE.y
+ for card in cards.get_children(): tallest = maxf(tallest, card.get_combined_minimum_size().y)
+ # Fit rotated corners, not only unrotated card centers, to the tray's inner sides.
+ var available = maxf(0, minf(center, size.x - center) - edge_padding)
+ var lower = 0.0
+ var upper = maxf(0, available - CARD_SIZE.x * 0.5)
+ for iteration in range(16):
+  var distance = (lower + upper) * 0.5
+  var angle = asin(clampf(distance / radius, -1, 1))
+  var outer = distance + sin(angle) * tallest + cos(angle) * CARD_SIZE.x * 0.5
+  if outer <= available: lower = distance
+  else: upper = distance
+ var step = minf(CARD_SIZE.x + 12, lower * 2.0 / maxf(1.0, count - 1))
  for i in range(count):
   var card: Control = cards.get_child(i)
   card.size = Vector2(CARD_SIZE.x, maxf(CARD_SIZE.y, card.get_combined_minimum_size().y))
   card.pivot_offset = card.size * 0.5
-  var unit = (i - (count - 1) * 0.5) / maxf(1.0, (count - 1) * 0.5)
-  slots.append({"position":Vector2(center + (i - (count - 1) * 0.5) * step - card.size.x * 0.5, size.y - card.size.y - 34 + unit * unit * 22), "rotation":deg_to_rad(unit * minf(13, (count - 1) * 2.4))})
+  var distance = (i - (count - 1) * 0.5) * step
+  var angle = asin(clampf(distance / radius, -1, 1))
+  # Bottom-edge centers follow the wood rail; card rotation follows its tangent.
+  var rise = radius - sqrt(maxf(0, radius * radius - distance * distance))
+  var anchor = Vector2(center + distance, size.y - bottom_clearance + rise)
+  var card_center = anchor + Vector2(sin(angle), -cos(angle)) * card.size.y * 0.5
+  slots.append({"position":card_center - card.size * 0.5, "rotation":angle})
   if i != dragging: pose(i, animated)
  arranging = false
 
@@ -107,6 +132,8 @@ func pose(index: int, animated: bool = true) -> void:
  elif hovered >= 0 and dragging < 0:
   var distance = absi(index - hovered)
   if distance <= 2: destination.x += signi(index - hovered) * (28.0 if distance == 1 else 10.0)
+ var half_extent = (absf(cos(angle)) * card.size.x + absf(sin(angle)) * card.size.y) * zoom.x * 0.5
+ destination.x = clampf(destination.x + card.size.x * 0.5, edge_padding + half_extent, size.x - edge_padding - half_extent) - card.size.x * 0.5
  if tweens.has(index): tweens[index].kill()
  if not animated:
   card.position = destination
@@ -129,7 +156,7 @@ func hit_card(point: Vector2) -> int:
   if Rect2(Vector2.ZERO, card.size).has_point(card.get_global_transform_with_canvas().affine_inverse() * point): return hovered
  # 固定槽位为回弹和悬停提供稳定入口，避免动画移动导致反复切换。
  for i in range(slots.size() - 1, -1, -1):
-  var local = point - global_position - slots[i].position - CARD_SIZE * 0.5
+  var local = get_global_transform_with_canvas().affine_inverse() * point - slots[i].position - CARD_SIZE * 0.5
   local = local.rotated(-slots[i].rotation) + CARD_SIZE * 0.5
   if Rect2(Vector2.ZERO, CARD_SIZE).has_point(local): return i
  return -1
@@ -190,10 +217,13 @@ func begin_drag(index: int) -> void:
 
 func move_drag() -> void:
  var card: Control = cards.get_child(dragging)
- var center = pointer + grab_offset
- center.x = clampf(center.x, card.size.x * 0.6, ui.size.x - card.size.x * 0.6)
- center.y = clampf(center.y, card.size.y * 0.6, ui.size.y - card.size.y * 0.6)
- card.position = center - global_position - card.size * 0.5
+ var inverse = get_global_transform_with_canvas().affine_inverse()
+ var center = inverse * pointer + grab_offset
+ var lower = inverse * (ui.get_global_transform_with_canvas() * Vector2.ZERO)
+ var upper = inverse * (ui.get_global_transform_with_canvas() * ui.size)
+ center.x = clampf(center.x, lower.x + card.size.x * 0.6, upper.x - card.size.x * 0.6)
+ center.y = clampf(center.y, lower.y + card.size.y * 0.6, upper.y - card.size.y * 0.6)
+ card.position = center - card.size * 0.5
  update_targets()
 
 func legal_target(index: int, target: int) -> bool:
@@ -202,14 +232,14 @@ func legal_target(index: int, target: int) -> bool:
 func drop_target(index: int, point: Vector2) -> int:
  for target in range(ui.game.s.enemies.size()):
   var enemy: Control = ui.find_child("EnemyPanel%d" % target, true, false)
-  if is_instance_valid(enemy) and enemy.get_global_rect().has_point(point) and legal_target(index, target): return target
+  if is_instance_valid(enemy) and Rect2(Vector2.ZERO, enemy.size).has_point(enemy.get_global_transform_with_canvas().affine_inverse() * point) and legal_target(index, target): return target
  return -1
 
 func valid_drop(index: int, point: Vector2) -> bool:
  var data: Dictionary = ui.Data.card(ui.game.s.hand[index])
  if data.get("target", false): return drop_target(index, point) >= 0
  var field: Control = ui.find_child("Battlefield", true, false)
- return ui.game.can_play(index) and is_instance_valid(field) and field.get_global_rect().has_point(point)
+ return ui.game.can_play(index) and is_instance_valid(field) and Rect2(Vector2.ZERO, field.size).has_point(field.get_global_transform_with_canvas().affine_inverse() * point)
 
 func overlay_for(control: Control) -> Panel:
  var overlay = Panel.new()
@@ -235,8 +265,8 @@ func update_targets() -> void:
   if target >= 0:
    var enemy: Control = ui.find_child("EnemyPanel%d" % target, true, false)
    var card: Control = cards.get_child(dragging)
-   var start = card.get_global_transform() * Vector2(card.size.x, card.size.y * 0.5) - global_position
-   var end = enemy.get_global_rect().get_center() - global_position
+   var start = get_global_transform_with_canvas().affine_inverse() * (card.get_global_transform_with_canvas() * Vector2(card.size.x, card.size.y * 0.5))
+   var end = get_global_transform_with_canvas().affine_inverse() * enemy.get_global_rect().get_center()
    var points = PackedVector2Array()
    var bend = Vector2(maxf(start.x, end.x) + 100, minf(start.y, end.y) - 70)
    for i in range(25):
@@ -320,11 +350,11 @@ func animate_entry(previous: Array) -> void:
  if not is_inside_tree(): return
  initialize_layout()
  var pile: Control = ui.find_child("DrawPile", true, false)
- var from = pile.get_global_rect().get_center() - global_position if is_instance_valid(pile) else Vector2(size.x, 0)
+ var from = get_global_transform_with_canvas().affine_inverse() * pile.get_global_rect().get_center() if is_instance_valid(pile) else Vector2(size.x, 0)
  for i in range(cards.get_child_count()):
   var card: Control = cards.get_child(i)
   if i < previous.size() and previous[i].id == card.get_meta("hand_id"):
-   card.position = previous[i].position - global_position
+   card.position = get_global_transform_with_canvas().affine_inverse() * previous[i].position
    card.rotation = previous[i].rotation
    card.scale = previous[i].scale
   else:

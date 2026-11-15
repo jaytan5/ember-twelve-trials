@@ -72,9 +72,23 @@ func run() -> void:
  var hand = await setup(["strike", "guard", "sting", "detonate", "quick"])
  check(hand.cards.get_child_count() == 5, "five cards in free-layout hand")
  check(hand.slots[0].rotation < 0 and hand.slots[2].rotation == 0 and hand.slots[4].rotation > 0, "fan angles face outward")
+ check(hand.size.x>=1000,"hand uses expanded middle tray region")
+ var fan_bounds=Rect2()
+ for i in range(hand.cards.get_child_count()):
+  var fan_card=hand.cards.get_child(i)
+  var points=PackedVector2Array()
+  for corner in [Vector2.ZERO,Vector2(fan_card.size.x,0),fan_card.size,Vector2(0,fan_card.size.y)]:
+   points.append(fan_card.get_transform()*corner)
+  var bounds=Rect2(points[0],Vector2.ZERO)
+  for point_value in points: bounds=bounds.expand(point_value)
+  fan_bounds=bounds if i==0 else fan_bounds.merge(bounds)
+  check(bounds.position.x>=0 and bounds.end.x<=hand.size.x,"rotated card stays inside wooden bay "+str(i))
+ check(fan_bounds.size.x>960,"five cards fill the newly available tray width")
+ check(hand.slots[0].position.y>hand.slots[2].position.y+20 and hand.slots[4].position.y>hand.slots[2].position.y+20,"fan follows deeper wood arc at both ends")
+ await capture("tray-five")
  var left: Vector2 = hand.slots[0].position
  var right: Vector2 = hand.slots[-1].position
- check(absf((left.x + right.x + hand.CARD_SIZE.x) * 0.5 + hand.global_position.x - ui.size.x * 0.5) < 1, "hand centered on screen")
+ check(absf((left.x + right.x + hand.CARD_SIZE.x) * 0.5 + hand.global_position.x - (hand.global_position.x + hand.size.x * 0.5)) < 1, "hand centered within wood tray")
  await capture("idle-five")
  var point = point_for(hand, 2)
  motion(point)
@@ -215,7 +229,7 @@ func run() -> void:
  for dimensions in [Vector2i(1280, 720), Vector2i(1024, 768)]:
   root.size = dimensions
   await settle()
-  check(absf(hand.global_position.x + hand.slots[0].position.x + hand.CARD_SIZE.x * 0.5 - ui.size.x * 0.5) < 1, "centered at window " + str(dimensions))
+  check(absf(hand.global_position.x + hand.slots[0].position.x + hand.CARD_SIZE.x * 0.5 - (hand.global_position.x + hand.size.x * 0.5)) < 1, "centered at window " + str(dimensions))
  await capture("scaled")
  print("HAND INTERACTION CHECKS: ", checks, " passed: ", checks-errors, " failed: ", errors)
  ui.queue_free()

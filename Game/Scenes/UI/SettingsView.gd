@@ -41,14 +41,11 @@ func show_game_menu(ui: Control) -> void:
   grid.add_child(action)
  content.add_child(grid)
  content.add_child(art.divider(ui))
- var hint = art.note(ui, "冒险会自动保存，也可以在这里手动保存。", 16)
- hint.size_flags_vertical = Control.SIZE_EXPAND_FILL
- content.add_child(hint)
  var actions = ui.row(18)
  actions.alignment = BoxContainer.ALIGNMENT_CENTER
  actions.add_child(art.button(ui, "返回主界面", ui.return_home, false, Vector2(280, 68)))
- var back = art.button(ui, "返回冒险", ui.close_modal, true, Vector2(280, 68))
- back.name = "MenuReturn"
+ var back = art.button(ui, "退出游戏", ui.exit_game, true, Vector2(280, 68))
+ back.name = "MenuExitGame"
  actions.add_child(back)
  body.add_child(actions)
 
@@ -113,7 +110,6 @@ func show_settings(ui: Control) -> void:
  ratio_row.add_child(ratio_badge)
  content.add_child(ratio_row)
 
- content.add_child(_shortcut_strip(ui))
  content.add_child(_divider())
 
  var footer = HBoxContainer.new()
@@ -154,6 +150,7 @@ func show_legal_details(ui: Control) -> void:
 
 func _begin_modal(ui: Control, title: String, dimensions: Vector2, emblem: Texture2D = SETTINGS_EMBLEM, close_action: Callable = Callable()) -> VBoxContainer:
  var body = ui.open_modal(title, dimensions)
+ if close_action.is_valid(): ui.modal.set_meta("back_action", close_action)
  var frame = body.get_parent() as PanelContainer
  if is_instance_valid(frame):
   frame.add_theme_stylebox_override("panel", _style(WOOD_DARK, GOLD, 28, 22, 5, 14))
@@ -310,35 +307,6 @@ func _restore_defaults(ui: Control, volume_controls: Dictionary, window_button: 
   control["slider"].set_value_no_signal(value * 100.0)
   control["label"].text = "%d%%" % int(round(value * 100.0))
  _set_display_mode(ui, false, window_button, fullscreen_button, false)
-
-func _shortcut_strip(ui: Control) -> PanelContainer:
- var strip = PanelContainer.new()
- strip.add_theme_stylebox_override("panel", _style(Color("ead4ac"), Color("c49a5b"), 12, 9, 1))
- var row = HBoxContainer.new()
- row.add_theme_constant_override("separation", 9)
- strip.add_child(row)
- row.add_child(_keycap("1–0"))
- row.add_child(ui.label("出牌", 15, MUTED_INK))
- row.add_child(_keycap("Space"))
- row.add_child(ui.label("结束回合", 15, MUTED_INK))
- row.add_child(_keycap("Esc"))
- row.add_child(ui.label("打开或关闭菜单", 15, MUTED_INK))
- _add_spacer(row)
- row.add_child(ui.label("快捷键", 15, RED))
- return strip
-
-func _keycap(value: String) -> PanelContainer:
- var key = PanelContainer.new()
- key.custom_minimum_size = Vector2(46 if value.length() <= 3 else 62, 28)
- key.add_theme_stylebox_override("panel", _style(WOOD, GOLD, 7, 4, 1, 2))
- var text = Label.new()
- text.text = value
- text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
- text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
- text.add_theme_font_size_override("font_size", 14)
- text.add_theme_color_override("font_color", PAPER_LIGHT)
- key.add_child(text)
- return key
 
 func _divider() -> HSeparator:
  var divider = HSeparator.new()

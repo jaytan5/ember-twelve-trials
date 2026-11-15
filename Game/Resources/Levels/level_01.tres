@@ -1,11 +1,13 @@
-[gd_resource type="Resource" load_steps=3 format=3]
+[gd_resource type="Resource" load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://Game/Scripts/LevelSystem/LevelData.gd" id="1"]
 [ext_resource type="Resource" path="res://Game/Resources/Enemies/stage_01_1.tres" id="e0"]
+[ext_resource type="Texture2D" path="res://Game/Assets/Backgrounds/Battle/Chapter01/01_bamboo_courtyard.png" id="background"]
 
 [resource]
 script = ExtResource("1")
 number = 1
 title = "竹林庭院"
 chapter = "汤泉村落"
+battle_background = ExtResource("background")
 enemies = Array[Resource]([ExtResource("e0")])

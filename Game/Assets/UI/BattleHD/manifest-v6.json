@@ -1,0 +1,269 @@
+{
+  "version": 6,
+  "installed": true,
+  "tray_modified_in_place": "v4/tray.png",
+  "end_states": [
+    "v6/end_fixed.png",
+    "v6/end_pressed.png"
+  ],
+  "text_rule": "dark white-outline / light warm-shadow; end-turn light text also has dark outline",
+  "assets": [
+    {
+      "path": "boots.png",
+      "sha256": "808a40ff037e3560821939e7e7183dc1d667b30f89dc0126038c8933b226285f",
+      "bytes": 87627
+    },
+    {
+      "path": "coin.png",
+      "sha256": "9fce5e14a14da1f8393216c6e60fd4e0aafbe14edc2ed204b76c868e0fd69127",
+      "bytes": 77204
+    },
+    {
+      "path": "cream_plate.png",
+      "sha256": "189dc6e2df9e33a4d37d24830d8fe80de1f0492ba61c2034c1140092c5f830c1",
+      "bytes": 162110
+    },
+    {
+      "path": "dark_plate.png",
+      "sha256": "da360cd2ed3c1b13d357c7ac7ea1fbd181fbc8eafffd693f0623920d6ae53a15",
+      "bytes": 195714
+    },
+    {
+      "path": "discard.png",
+      "sha256": "b8a7dccd374137d5b9dcfe4f939e80ede1938305ee1ab1b47f48e625d5c0a62a",
+      "bytes": 70703
+    },
+    {
+      "path": "draw.png",
+      "sha256": "c6b06211154fa46a4a220a274c077fb184be5ef6bdf16b887f487122cfd341b1",
+      "bytes": 81445
+    },
+    {
+      "path": "energy_empty.png",
+      "sha256": "2f802b795afb1736f562f2efa9ab7db8b10032f655254cd9888193ebf33da33b",
+      "bytes": 247265
+    },
+    {
+      "path": "energy_full.png",
+      "sha256": "1cbde40c276cd048dd613ac1da1b9b7849e34ccb4996dd19dbab1080bd0b4e1f",
+      "bytes": 219671
+    },
+    {
+      "path": "energy_ring.png",
+      "sha256": "740e02afd493a9c17ab0116a54407fb35dffc30d2884055692347567e8da603b",
+      "bytes": 275455
+    },
+    {
+      "path": "energy_use.png",
+      "sha256": "d2b7be5c00ecb99fabf68947e5f3663b02192e5da6c66f38772ec857e2043120",
+      "bytes": 277931
+    },
+    {
+      "path": "exile.png",
+      "sha256": "823d3f28f6ba85e97b2e0c33694f17dd58ef0bd8012956f41014e4bbf362213d",
+      "bytes": 94778
+    },
+    {
+      "path": "gear.png",
+      "sha256": "8e4b6d4a3ef84e71472eb911a515a89668b83cf3ca69ad9089f4c74c7bb2811b",
+      "bytes": 93416
+    },
+    {
+      "path": "green_plate.png",
+      "sha256": "e497b411f2f059c3d37a24b96284f4cf84b2fac43cf68706683d40f18e0daaea",
+      "bytes": 141641
+    },
+    {
+      "path": "heart.png",
+      "sha256": "9e8c1037e70631446060ab01de56a14de1189f31436c24338fcfef9c49aefb05",
+      "bytes": 116548
+    },
+    {
+      "path": "heart_icon.png",
+      "sha256": "b7e5ab9444ca8a0d0a7c5f99f8da5d2688529606c098821debe15fdb952b2e88",
+      "bytes": 74684
+    },
+    {
+      "path": "intent_bubble.png",
+      "sha256": "a5e4b843ed4f5d176ee29ba0d89b9ca89f6edb7cc66dc569f5f7ecc5403a47e8",
+      "bytes": 163216
+    },
+    {
+      "path": "leaf.png",
+      "sha256": "8bd7fb1f230d3f8acf42c06f22f8e6982f12405c95f9ebebdc5ca27c0be0c804",
+      "bytes": 73871
+    },
+    {
+      "path": "name_plate.png",
+      "sha256": "e74443b6946684a01a27e5cc92ae135c392ca91464eeed6915aa8a3d53f23545",
+      "bytes": 125403
+    },
+    {
+      "path": "pin.png",
+      "sha256": "368d40df38fa26e0b2ac5d149f58ba172cd9468b50fb9a82c589b7eb4eae543d",
+      "bytes": 61818
+    },
+    {
+      "path": "potion.png",
+      "sha256": "f449457ff0625013f987bfe14ec5ff4667620ba92146fefd572b80d560ea400f",
+      "bytes": 79484
+    },
+    {
+      "path": "scroll.png",
+      "sha256": "c72fb6db211ee48279cf74886bfe03893e7304947dd408c7a4248040195b649c",
+      "bytes": 87093
+    },
+    {
+      "path": "shield.png",
+      "sha256": "c8eb6cceab94560ba081a2637fb92ecf22e1083f72d3a1e1476edacaea92cff9",
+      "bytes": 81921
+    },
+    {
+      "path": "slash.png",
+      "sha256": "c62b13e8c78a83f31f1b5aff1289d73d34f9663e056e584ec9f634f6ca6868e2",
+      "bytes": 107085
+    },
+    {
+      "path": "spiral.png",
+      "sha256": "d9b7303b84ac18e20062eff290831df6d0885fdca123bfbb86b916646398abb6",
+      "bytes": 97093
+    },
+    {
+      "path": "status_slot.png",
+      "sha256": "7a667443004249cb868cf60e070fa35d168ed6c4f8958ece4013097bd07b5e18",
+      "bytes": 154525
+    },
+    {
+      "path": "strength.png",
+      "sha256": "8ef83c3a230ef57ea57c574270b8de4feb0f865e46ea39ee7c9cdf62e9bde066",
+      "bytes": 87500
+    },
+    {
+      "path": "swords.png",
+      "sha256": "49ddce7878ee0e98ecf2398976c81bd3ea28e8df37d77229c66bc886a6e4cdca",
+      "bytes": 95386
+    },
+    {
+      "path": "target_ring.png",
+      "sha256": "b1a15728f5bba338b7ad4bda17205700822ea5e590085a0a37ff6798ba188698",
+      "bytes": 95190
+    },
+    {
+      "path": "v4/discard_fixed.png",
+      "sha256": "debdf4f7cec683372fe92d87b1e686b96721c6eca9f35b22cf96a2bf733588aa",
+      "bytes": 284182
+    },
+    {
+      "path": "v4/draw_fixed.png",
+      "sha256": "f595cd0186068e6d249f9e71d8f68b5b00b9bf4004294ad1a7178b7876def660",
+      "bytes": 296856
+    },
+    {
+      "path": "v4/end_fixed.png",
+      "sha256": "cde009aeb3a31320cf2ae601ac45c22b31b79e947d6779ad565b8044b7fd61c6",
+      "bytes": 641382
+    },
+    {
+      "path": "v4/exile_fixed.png",
+      "sha256": "387853ddeb0475aced25196e047125f251c145a93038ff3f4272a0273012563d",
+      "bytes": 301568
+    },
+    {
+      "path": "v4/header.png",
+      "sha256": "61c4a709af9ea66c21252905a5de09e2345ed751a9f260b7684ac533afb30fb9",
+      "bytes": 311609
+    },
+    {
+      "path": "v4/health.png",
+      "sha256": "7352388a0189f1d4aca3939e912d00c56ffea6a1391a0abe491bfe91bf6dddcf",
+      "bytes": 892048
+    },
+    {
+      "path": "v4/health_fill_face.png",
+      "sha256": "61fb3eb3f83fa4fcbd07934946e01ec8f3e9f22a693104a533544367d71ccd24",
+      "bytes": 177422
+    },
+    {
+      "path": "v4/log.png",
+      "sha256": "5148896e98d4348e0f15efd36bb709cdfd8c0c60589aee0167ae39e9ae3853fe",
+      "bytes": 1657836
+    },
+    {
+      "path": "v4/tray.png",
+      "sha256": "96ccf02222fc54ac9fc7f82e08db36a2d3cd95ef3185d548d9ffac32c12322a9",
+      "bytes": 1647744
+    },
+    {
+      "path": "v5/discard_blank.png",
+      "sha256": "4b41a355d9708a2575323959c70f8518023f12849a6f686503fc6b52ffd1b4e3",
+      "bytes": 565715
+    },
+    {
+      "path": "v5/discard_fixed.png",
+      "sha256": "d76359e472c0e01a79a65105dd38f1537db94942b9ad0156a27dc5157860268b",
+      "bytes": 282560
+    },
+    {
+      "path": "v5/draw_blank.png",
+      "sha256": "26b80aed9841fd3223a3eee1b85e998bed38e882036908e55f4475cd15233d28",
+      "bytes": 568516
+    },
+    {
+      "path": "v5/draw_fixed.png",
+      "sha256": "6a4b5ec6d01b39400055713ac2259eeec4235ee05fd25f32c33f66d3d4e72ac5",
+      "bytes": 294825
+    },
+    {
+      "path": "v5/end.png",
+      "sha256": "a9c828a11ebf28addaccde662a6d2d57924e7f753d7e3bf37da2eeddbe47f553",
+      "bytes": 1387009
+    },
+    {
+      "path": "v5/end_fixed.png",
+      "sha256": "eb6464ee90f691a2fd015574840185a2ae47789db32b8e208b7b33ac581539c6",
+      "bytes": 632172
+    },
+    {
+      "path": "v5/exile_blank.png",
+      "sha256": "8941d5ad90eddd0dea960821f5ff2df896c8f00e60c69e90a669adc0b727b2ab",
+      "bytes": 569515
+    },
+    {
+      "path": "v5/exile_fixed.png",
+      "sha256": "487956197470bfbeb9cd816f45abe351231533dfd1ae4e36cbf7283da437a7fa",
+      "bytes": 298231
+    },
+    {
+      "path": "v6/discard_fixed.png",
+      "sha256": "19a51e47088a049e940193a37adb9d2dfc1eaee95115be4bd29a35df1f006324",
+      "bytes": 284940
+    },
+    {
+      "path": "v6/draw_fixed.png",
+      "sha256": "2fc41bc56ed8e06b1957ca2651a8d599ff5d56f6fa41197b6eef57f389b6f60f",
+      "bytes": 296678
+    },
+    {
+      "path": "v6/end_fixed.png",
+      "sha256": "ad9c8606a8f612b55053ba2850738957357bc73b2721a2af0b84106eac4650a8",
+      "bytes": 629201
+    },
+    {
+      "path": "v6/end_pressed.png",
+      "sha256": "f7ad5a99ef63bbc403780c26e49253c28e1e4d8ffab26541d2082de5798f172f",
+      "bytes": 620455
+    },
+    {
+      "path": "v6/end_pressed_blank.png",
+      "sha256": "e1abb02843a628916a04e662d1b7c353e287a2f2b32cbba43c7de7901a482c18",
+      "bytes": 1798302
+    },
+    {
+      "path": "v6/exile_fixed.png",
+      "sha256": "8e562e3dda2a8503536f3a80591bbbe7675013b9c20956b6b6eacd375f4304d2",
+      "bytes": 303878
+    }
+  ],
+  "tray_edit_source": "user attachment exec-1f49bc1c-4b52-47f8-bc21-8a9eac1077cf.png",
+  "tray_edit_method": "built-in imagegen direct edit of attached original; local edge/divider edits, original runtime PNG path replaced"
+}

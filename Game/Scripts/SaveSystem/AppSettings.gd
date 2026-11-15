@@ -8,6 +8,9 @@ var music_volume: float = DEFAULT_MUSIC_VOLUME
 var effects_volume: float = DEFAULT_EFFECTS_VOLUME
 var fullscreen: bool = false
 var player: AudioStreamPlayer
+var card_motion_player: AudioStreamPlayer
+var card_pickup_sound: AudioStreamWAV
+var card_drop_sound: AudioStreamWAV
 var menu_music_player: AudioStreamPlayer
 const MENU_MUSIC = preload("res://Game/Assets/Audio/BGM/The+World-Saving+Heroic+Quest.ogg")
 const SETTINGS_PATH = "user://settings.cfg"
@@ -29,6 +32,12 @@ func _ready() -> void:
   pcm.encode_s16(i * 2, int(sin(TAU * 660.0 * t) * envelope * 4500.0))
  sample.data = pcm
  player.stream = sample
+ card_motion_player = AudioStreamPlayer.new()
+ card_motion_player.name = "CardMotionAudio"
+ card_motion_player.bus = "Effects"
+ add_child(card_motion_player)
+ card_pickup_sound = make_card_motion_sound(true)
+ card_drop_sound = make_card_motion_sound(false)
  # 背景音乐走独立总线，可分别调节背景音乐音量与总音量。
  menu_music_player = AudioStreamPlayer.new()
  menu_music_player.name = "MenuBGM"
@@ -106,3 +115,34 @@ func reset_defaults() -> void:
 
 func play_click() -> void:
  if is_instance_valid(player): player.play()
+
+func make_card_motion_sound(lifting: bool) -> AudioStreamWAV:
+ var sample = AudioStreamWAV.new()
+ sample.format = AudioStreamWAV.FORMAT_16_BITS
+ sample.mix_rate = 22050
+ var duration = 0.13 if lifting else 0.16
+ var frames = int(sample.mix_rate * duration)
+ var pcm = PackedByteArray()
+ pcm.resize(frames * 2)
+ var noise = RandomNumberGenerator.new()
+ noise.seed = 14 if lifting else 15
+ var filtered = 0.0
+ var phase = 0.0
+ for i in range(frames):
+  var progress = float(i) / frames
+  filtered = lerpf(filtered, noise.randf_range(-1.0, 1.0), 0.32)
+  var envelope = sin(PI * progress) * pow(1.0 - progress, 1.4)
+  var pitch = lerpf(420.0, 760.0, progress) if lifting else lerpf(260.0, 100.0, progress)
+  phase += TAU * pitch / sample.mix_rate
+  var sound = filtered * 0.55 + sin(phase) * (0.10 if lifting else 0.30)
+  pcm.encode_s16(i * 2, int(sound * envelope * 14000.0))
+ sample.data = pcm
+ return sample
+
+func play_card_pickup() -> void:
+ card_motion_player.stream = card_pickup_sound
+ card_motion_player.play()
+
+func play_card_drop() -> void:
+ card_motion_player.stream = card_drop_sound
+ card_motion_player.play()

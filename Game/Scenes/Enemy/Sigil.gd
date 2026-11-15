@@ -1,7 +1,14 @@
+@tool
 extends Control
 ## Replace this placeholder with a Sprite2D or illustration later.
-var tint = Color("75cbb3")
-var boss = false
+@export var tint = Color("75cbb3"):
+ set(value):
+  tint = value
+  queue_redraw()
+@export var boss = false:
+ set(value):
+  boss = value
+  queue_redraw()
 
 func _draw() -> void:
  var center = size / 2.0

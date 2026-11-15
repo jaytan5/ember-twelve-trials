@@ -4,6 +4,7 @@ const DECK_LIMIT = 30
 const DECK_MIN = 15
 const SAVE_PATH = "user://run_save.json"
 var s: Dictionary = {}
+var presentation: Dictionary = {}
 var rng = RandomNumberGenerator.new()
 
 ## A save is written to "<path>.tmp", verified, copied to "<path>.bak", then moved over
@@ -18,6 +19,7 @@ static func delete_save(path: String = SAVE_PATH) -> void:
 func save_run(path: String = SAVE_PATH) -> Error:
  var payload = s.duplicate(true)
  payload.rng_state = str(rng.state)
+ if not presentation.is_empty(): payload["_presentation"] = presentation.duplicate(true)
  var text = JSON.stringify(payload)
  var target = ProjectSettings.globalize_path(path)
  var temp = target + ".tmp"
@@ -54,6 +56,14 @@ func load_file(path: String) -> bool:
   if not parsed.has(key): return false
  if not Data.ROUTES.has(parsed.route) or parsed.stage < 1 or parsed.stage > 12: return false
  if parsed.phase not in ["battle", "reward", "relic", "camp", "victory", "defeat"]: return false
+ # Older saves already know their current chapter; do not replay an old unlock.
+ var ui_data = parsed.get("_presentation", {})
+ if not ui_data is Dictionary: ui_data = {}
+ var chapter = clampi((int(parsed.stage)-1)/3+1,1,4)
+ presentation = ui_data.duplicate(true)
+ presentation.map_seen_chapter = clampi(int(ui_data.get("map_seen_chapter",chapter)),1,chapter)
+ presentation.map_last_stage = clampi(int(ui_data.get("map_last_stage",parsed.stage)),1,12)
+ parsed.erase("_presentation")
  if not parsed.has("reserve"): parsed.reserve = []
  if not parsed.reserve is Array: return false
  if parsed.version < 5:

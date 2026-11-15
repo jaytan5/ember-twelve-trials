@@ -14,8 +14,8 @@ const RED = Color("9e3528")
 const BLUE = Color("2c4d70")
 static var button_masks: Dictionary = {}
 
-static func begin(ui: Control, title: String, dimensions: Vector2, icon: Texture2D = CARD_ICON) -> VBoxContainer:
- var body = ui.settings_view_component._begin_modal(ui, title, dimensions, icon)
+static func begin(ui: Control, title: String, dimensions: Vector2, icon: Texture2D = CARD_ICON, close_action: Callable = Callable()) -> VBoxContainer:
+ var body = ui.settings_view_component._begin_modal(ui, title, dimensions, icon, close_action)
  body.add_theme_constant_override("separation", 14)
  body.get_parent().name = "AdventureDialogFrame"
  return body
@@ -136,7 +136,6 @@ static func help_layout(ui: Control, body: VBoxContainer, source: String) -> voi
   links.add_child(link)
   section_index += 1
  body.add_child(panes)
- body.add_child(ui.settings_view_component._shortcut_strip(ui))
 
 static func _route_color(route: String) -> Color:
  match route:

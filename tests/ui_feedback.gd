@@ -168,7 +168,7 @@ func test_title() -> void:
  check(ui.screen == "home" and video.is_playing(), "returning home opens usable menu directly")
 
 func test_retry_ui_and_fonts() -> void:
- check(ProjectSettings.get_setting("display/window/size/window_width_override") == 1280 and ProjectSettings.get_setting("display/window/size/window_height_override") == 720, "default window is 1280 by 720")
+ check(ProjectSettings.get_setting("display/window/size/window_width_override") == 1600 and ProjectSettings.get_setting("display/window/size/window_height_override") == 900, "default window is 1600 by 900")
  check(ui.theme.default_font == ui.READING_FONT and ui.theme.get_font("font", "Button") == ui.DISPLAY_FONT, "MiSans body and FangYuan button fonts embedded")
  check(ui.DISPLAY_FONT.variation_opentype.get(2003265652) == 600.0, "FangYuan title uses readable medium-bold variable weight")
  for difficulty in ["easy", "normal", "hard", "legendary"]:

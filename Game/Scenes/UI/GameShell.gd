@@ -14,6 +14,8 @@ const GREEN = Color("75cbb3")
 const RED = Color("f08e85")
 const READING_FONT = preload("res://Game/Assets/Fonts/MiSans-Regular.ttf")
 const DISPLAY_FONT = preload("res://Game/Assets/Fonts/方圆体-标题.tres")
+const BATTLE_TITLE_FONT = preload("res://Game/Assets/Fonts/战斗界面标题粗体.tres")
+const BATTLE_READING_FONT = preload("res://Game/Assets/Fonts/战斗界面正文粗体.tres")
 const NEW_ADVENTURE_DIALOG = preload("res://Game/Scenes/UI/NewAdventureDialog.gd")
 const ADVENTURE_UI = preload("res://Game/Scenes/UI/AdventureUI.gd")
 var mainmenu_view_component = preload("res://Game/Scenes/MainMenu/MainMenuView.tscn").instantiate()
@@ -29,6 +31,7 @@ var game = Run.new()
 var deck_manager = DeckManager.new()
 var layout: VBoxContainer
 var modal: Control
+var illustration_overlay: Button
 var screen = "title"
 var resuming = false
 var on_menu: bool:
@@ -84,6 +87,11 @@ func box(fill: Color, border: Color = Color.TRANSPARENT, radius: int = 14, paddi
  style.content_margin_bottom = padding
  return style
 
+func battle_typography(node: Control, reading: bool = false) -> void:
+ if screen != "run" or game.s.get("phase", "") != "battle": return
+ node.add_theme_font_override("font", BATTLE_READING_FONT if reading else BATTLE_TITLE_FONT)
+ preload("res://Game/Scenes/Battle/Components/BattleTypography.gd").apply(node,node.get_theme_color("font_color"))
+
 func label(text_value: String, size_value: int = 17, color: Color = TEXT) -> Label:
  var node = Label.new()
  node.text = text_value
@@ -91,11 +99,13 @@ func label(text_value: String, size_value: int = 17, color: Color = TEXT) -> Lab
  if size_value >= 22: node.add_theme_font_override("font", DISPLAY_FONT)
  node.add_theme_color_override("font_color", color)
  node.mouse_filter = Control.MOUSE_FILTER_IGNORE
+ battle_typography(node, size_value < 22)
  return node
 
 func paragraph(text_value: String, size_value: int = 17, color: Color = MUTED) -> Label:
  var node = label(text_value, size_value, color)
  node.add_theme_font_override("font", READING_FONT)
+ battle_typography(node, true)
  node.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
  node.size_flags_horizontal = Control.SIZE_EXPAND_FILL
  return node
@@ -126,6 +136,7 @@ func button(text_value: String, action: Callable, accent: bool = false) -> Butto
   node.add_theme_stylebox_override("hover", box(Color("926d44"), Color("ffdb9c"), 10, 10))
  if action != settings.play_click: node.pressed.connect(settings.play_click)
  node.pressed.connect(action)
+ battle_typography(node)
  return node
 
 func spacer(parent: Control) -> void:
@@ -169,6 +180,12 @@ func render() -> void:
  if screen == "map":
   layout = null
   build_map()
+  return
+ if screen == "run" and game.s.get("phase", "") == "battle":
+  layout = null
+  build_battle()
+  var battle_hand = find_child("HandScroll", true, false)
+  if is_instance_valid(battle_hand): battle_hand.animate_entry(previous_hand)
   return
  var margins = MarginContainer.new()
  margins.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -286,7 +303,7 @@ func build_relic_reward() -> void:
 
 func build_camp() -> void:
  var s = game.s
- page_heading("CAMP  /  战后补给", "在下一场战斗前，整顿行装。", "营火可以免费休息或升级一张牌，二选一；商店独立开放，按需花费金币。")
+ page_heading("CAMP  /  战后补给", "在下一场战斗前，整顿行装。", "每关营火可免费休息或升级一张牌，二选一；商店独立开放，按需花费金币。")
  var content = row(18)
  content.size_flags_vertical = Control.SIZE_EXPAND_FILL
  var fire = panel(PANEL, Color("6c5542"), 22)
@@ -303,7 +320,8 @@ func build_camp() -> void:
  rest_button.disabled = s.camp_used or s.hp >= s.max_hp
  camp.add_child(rest_button)
  var forge = button("锻造 · 升级一张卡", func(): show_deck("upgrade"))
- forge.disabled = s.camp_used or not has_upgradeable()
+ forge.name = "CampForge"
+ forge.disabled = not game.can_forge() or not has_upgradeable()
  camp.add_child(forge)
  camp.add_child(paragraph("本关营火已使用。" if s.camp_used else "升级永久生效。卡名带 + 的牌已经升级，不能再次升级。", 15))
  var relic_btn = button("查看当前遗物", show_relics)
@@ -349,7 +367,7 @@ func build_camp() -> void:
  content.add_child(shop)
  layout.add_child(content)
  layout.add_child(button("前往第 %d 关 · %s  →" % [s.stage + 1, Data.STAGE_NAMES[s.stage]], func():
-  if not s.camp_used and (s.hp < s.max_hp or has_upgradeable()):
+  if not s.camp_used and (s.hp < s.max_hp or (game.can_forge() and has_upgradeable())):
    show_unused_camp_warning()
   else: advance(), true))
 
@@ -362,7 +380,7 @@ func show_unused_camp_warning() -> void:
  var content = column(16)
  paper.add_child(content)
  content.add_child(ADVENTURE_UI.heading(self, "休整之后，再出发。", 27))
- content.add_child(paragraph("你仍可以免费休息或升级一张牌。\n也可以保留当前状态，直接进入下一关。", 21, ADVENTURE_UI.WOOD))
+ content.add_child(paragraph(("你仍可以免费休息或升级一张牌。" if game.can_forge() else "你仍可以免费休息，恢复生命。") + "\n也可以保留当前状态，直接进入下一关。", 21, ADVENTURE_UI.WOOD))
  content.add_child(ADVENTURE_UI.note(self, "每关一次免费机会，休息与锻造二选一。", 16))
  var actions = row(18)
  actions.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -445,7 +463,8 @@ func show_catalog(route_filter: String = "neutral") -> void:
  body.add_child(footer)
 
 func show_catalog_card(id: String, route_filter: String) -> void:
- var body = ADVENTURE_UI.begin(self, "卡牌详情与升级", Vector2(1000, 650))
+ var body = ADVENTURE_UI.begin(self, "卡牌详情与升级", Vector2(1000, 650), ADVENTURE_UI.CARD_ICON, func(): show_catalog(route_filter))
+ modal.name = "CatalogCardDetails"
  var paper = ADVENTURE_UI.paper(self)
  paper.size_flags_vertical = Control.SIZE_EXPAND_FILL
  body.add_child(paper)
@@ -454,14 +473,60 @@ func show_catalog_card(id: String, route_filter: String) -> void:
  paper.add_child(pair)
  for version in [id, id + "+"]:
   var stack = column(10)
-  stack.add_child(ADVENTURE_UI.heading(self, "升级效果" if version.ends_with("+") else "基础效果", 21))
+  stack.custom_minimum_size.x = 385
+  var caption = ADVENTURE_UI.heading(self, "升级效果" if version.ends_with("+") else "基础效果", 21)
+  caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+  caption.name = "UpgradeEffectCaption" if version.ends_with("+") else "BaseEffectCaption"
+  stack.add_child(caption)
   var view = ADVENTURE_UI.card(self, version, func(): pass, Vector2(385, 332))
   stack.add_child(view)
   pair.add_child(stack)
  var actions = row()
  spacer(actions)
- actions.add_child(ADVENTURE_UI.button(self, "返回图鉴", func(): show_catalog(route_filter), false, Vector2(230, 60)))
+ var illustration = ADVENTURE_UI.button(self, "查看插画", func(): show_card_illustration(id), false, Vector2(230, 60))
+ illustration.name = "ViewCardIllustration"
+ actions.add_child(illustration)
  body.add_child(actions)
+
+func show_card_illustration(id: String) -> void:
+ close_card_illustration()
+ var artwork = preload("res://Game/Scripts/CardSystem/CardArtCatalog.gd").illustration(id)
+ if artwork == null: return
+ illustration_overlay = Button.new()
+ illustration_overlay.name = "FullscreenCardIllustration"
+ illustration_overlay.z_as_relative = false
+ illustration_overlay.z_index = 120
+ illustration_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+ illustration_overlay.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+ for state in ["normal", "hover", "pressed", "focus"]:
+  var background = StyleBoxFlat.new()
+  background.bg_color = Color("100e0c")
+  illustration_overlay.add_theme_stylebox_override(state, background)
+ illustration_overlay.pressed.connect(close_card_illustration)
+ add_child(illustration_overlay)
+ var view = TextureRect.new()
+ view.name = "FullIllustrationArtwork"
+ view.texture = artwork
+ view.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+ view.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+ view.mouse_filter = Control.MOUSE_FILTER_IGNORE
+ illustration_overlay.add_child(view)
+ view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+ illustration_overlay.grab_focus()
+
+func close_card_illustration() -> void:
+ if is_instance_valid(illustration_overlay):
+  remove_child(illustration_overlay)
+  illustration_overlay.queue_free()
+ illustration_overlay = null
+ if is_instance_valid(modal): modal.grab_focus()
+
+func exit_game() -> void:
+ persist()
+ for audio in [settings.player, settings.card_motion_player, settings.menu_music_player]:
+  if is_instance_valid(audio): audio.stop()
+ await get_tree().process_frame
+ get_tree().quit()
 
 func build_ending() -> void:
  var win: bool = game.s.phase == "victory"
@@ -530,6 +595,7 @@ func animate_combat_action(action: String, index: int = -1, target: int = -1) ->
  if is_instance_valid(hand) and hand.dragging >= 0: hand.cancel_drag()
  var input_shield = Control.new()
  input_shield.name = "CombatInputShield"
+ input_shield.z_index = 99
  input_shield.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
  input_shield.mouse_filter = Control.MOUSE_FILTER_STOP
  input_shield.mouse_default_cursor_shape = Control.CURSOR_WAIT
@@ -587,6 +653,7 @@ func open_modal(title_value: String, dimensions: Vector2 = Vector2(1030, 700)) -
  return body
 
 func close_modal() -> void:
+ close_card_illustration()
  if is_instance_valid(modal):
   remove_child(modal)
   modal.queue_free()
@@ -717,9 +784,9 @@ func show_stage(stage: int) -> void:
 
 func show_help() -> void:
  var content = ADVENTURE_UI.begin(self, "玩法与状态说明", Vector2(1220, 800), ADVENTURE_UI.BOOK_ICON)
- var text_value = "【新增效果】\n厚积薄发：消耗全部当前能量，下回合额外获得等量能量；升级后本回合使用后额外获得1点能量。冰冻：跳过下一次敌方行动（毒照常结算，行动顺序不前进）。蛋壳结界：抵挡一次正伤害，连续攻击只挡一段，可叠加次数，跨回合保留；升级后反弹所挡伤害的50%。碎甲重击：移除护甲并造成等量伤害，不受力量或易伤加成。\n\n【冒险流程】\n从主界面选择新冒险或继续冒险，确认路线后进入关卡地图。继续冒险锁定存档路线和难度。四大场景共 12 关依次推进，每两场普通战斗后挑战 Boss（第 3 / 6 / 9 / 12 关）。生命跨关保留，护甲和战斗状态重置；每关结束可补给。\n\n【战斗】\n每回合通常有 3 能量。首回合抽5张，之后每回合抽2张，手牌上限10张。悬停手牌可放大查看；将单体牌拖到合法敌人，无目标牌拖入战场区域，松开出牌。右键或 Esc 取消拖拽，非法落点自动回弹。数字 1–9、0 出牌，左右方向键切换目标，空格结束回合。未用的能量不保留，剩余手牌保留；满手牌时停止抽牌，未抽的牌留在牌库；抽牌堆耗尽时洗入弃牌堆。\n\n【护甲与伤害】\n护甲抵挡普通伤害，在你下回合开始时清空；「固守不移」本场每回合保留剩余护甲至上限，多张取最高上限。力量增加每段攻击伤害。毒素无视护甲，在该敌人行动前造成等于层数的伤害，再减少 1 层。\n\n【其他状态】\n虚弱：攻击伤害降低 30%。易伤：受到的普通伤害增加 30%。两者基础持续1回合，升级持续2回合；敌方阶段结束减少1回合，重复施加取较长剩余时间。反伤：每次受到攻击时反击，即使伤害被护甲完全抵挡。\n\n【成长与存档】\n能力牌与紧急救护使用后本场移出，下场恢复；其他已打出的牌进入弃牌堆，可再次抽到。营火免费休息与升级二选一；商店独立开放。每次操作自动保存，退出窗口后可继续。开始新冒险会替换旧存档。"
+ var text_value = "【新增效果】\n厚积薄发：消耗全部当前能量，下回合额外获得等量能量；升级后本回合使用后额外获得1点能量。冰冻：跳过下一次敌方行动（毒照常结算，行动顺序不前进）。蛋壳结界：抵挡一次正伤害，连续攻击只挡一段，可叠加次数，跨回合保留；升级后反弹所挡伤害的50%。碎甲重击：移除护甲并造成等量伤害，不受力量或易伤加成。\n\n【冒险流程】\n从主界面选择新冒险或继续冒险，确认路线后进入关卡地图。继续冒险锁定存档路线和难度。四大场景共 12 关依次推进，每两场普通战斗后挑战 Boss（第 3 / 6 / 9 / 12 关）。生命跨关保留，护甲和战斗状态重置；每关结束可补给。\n\n【战斗】\n每回合通常有 3 能量。首回合抽5张，之后每回合抽2张，手牌上限10张。悬停手牌可放大查看；将单体牌拖到合法敌人，无目标牌拖入战场区域，松开出牌。非法落点自动回弹。未用的能量不保留，剩余手牌保留；满手牌时停止抽牌，未抽的牌留在牌库；抽牌堆耗尽时洗入弃牌堆。\n\n【护甲与伤害】\n护甲抵挡普通伤害，在你下回合开始时清空；「固守不移」本场每回合保留剩余护甲至上限，多张取最高上限。力量增加每段攻击伤害。毒素无视护甲，在该敌人行动前造成等于层数的伤害，再减少 1 层。\n\n【其他状态】\n虚弱：攻击伤害降低 30%。易伤：受到的普通伤害增加 30%。两者基础持续1回合，升级持续2回合；敌方阶段结束减少1回合，重复施加取较长剩余时间。反伤：每次受到攻击时反击，即使伤害被护甲完全抵挡。\n\n【成长与存档】\n能力牌与紧急救护使用后本场移出，下场恢复；其他已打出的牌进入弃牌堆，可再次抽到。每关通关后的营火均可免费休息或锻造升级一张牌，二选一。普通通关奖励与商店只提供基础卡，Boss 通关后的选牌奖励提供升级版。每次操作自动保存，退出窗口后可继续。开始新冒险会替换旧存档。"
  text_value += "\n\n【治疗与延迟效果】\n卸劲调息、紧急救护、全能身手可直接恢复生命；汲取生机仅恢复上一轮敌方攻击造成的未恢复伤势。荆棘护甲反伤仅持续至下个玩家回合开始，其他反伤能力持续整场。厚积薄发、毒素回收提供下回合额外能量；毒性催化翻倍最多新增12层，升级18层。"
- text_value += "\n\n【路线核心】\n蚀毒：叠毒侵蚀，或用毒素引爆消耗全部毒层，按倍率造成无视护甲的伤害（不受力量、易伤影响）。淬毒使每张攻击牌结算后向命中且存活的敌人施加等量毒素，多段只触发一次。毒素回收需要目标至少 4 层毒。\n铁壁：护甲转单体或全体伤害；也能叠反伤，使用飞刺齐发主动输出，保留反伤继续反击。\n狂刃：力量强化每段攻击。以战养战使下一回合所有对敌伤害附带75%吸血，按实际扣除的敌方生命逐段向下取整治疗；持续至再下一回合开始，包含毒素和反伤。振奋战吼立即增加6（升级9）临时力量，本玩家回合结束时移除；背水之力按出牌时的失血量，在下回合增加15%（升级20%）的临时力量。逆境觉醒生效后，生命严格低于35%（升级50%）时，每段对敌伤害有50%（升级60%）几率翻倍；治疗使生命回到门槛以上后立即停止暴击。乱刃连斩每段重新随机选择存活敌人。盯紧破绽使攻击牌对目标的暴击率增加20（升级30）个百分点，持续两回合，与逆境觉醒相加，上限100%。这些状态下场清空。\n\n【卡组管理】\n出战卡组 15–30 张，备用卡库不参与抽牌。战斗外打开右上角设置菜单中的卡组，可把卡牌拖到另一侧，或点击后选择移入。出战满 30 张时，新获得的卡自动进入备用卡库并打开管理界面；先拖出旧卡，再拖入新卡。换牌免费，卡牌不会被删除。图鉴可查看全部 " + str(Data.CARDS.size()) + " 种牌和升级版。"
+ text_value += "\n\n【路线核心】\n蚀毒：叠毒侵蚀，或用毒素引爆消耗全部毒层，按倍率造成无视护甲的伤害（不受力量、易伤影响）。淬毒使每张攻击牌结算后向命中且存活的敌人施加等量毒素，多段只触发一次。毒素回收需要目标至少 4 层毒。\n铁壁：护甲转单体或全体伤害；也能叠反伤，使用飞刺齐发主动输出，保留反伤继续反击。\n狂刃：力量强化每段攻击。以战养战使下一回合所有对敌伤害附带75%吸血，按实际扣除的敌方生命逐段向下取整治疗；持续至再下一回合开始，包含毒素和反伤。振奋战吼立即增加6（升级9）临时力量，本玩家回合结束时移除；背水之力按出牌时的失血量，在下回合增加15%（升级20%）的临时力量。逆境觉醒生效后，生命严格低于35%（升级50%）时，每段对敌伤害有50%（升级60%）几率翻倍；治疗使生命回到门槛以上后立即停止暴击。乱刃连斩每段重新随机选择存活敌人。盯紧破绽使攻击牌对目标的暴击率增加20（升级30）个百分点，持续两回合，与逆境觉醒相加，上限100%。这些状态下场清空。\n\n【卡组管理】\n出战卡组 15–30 张，备用卡库不参与抽牌。战斗外打开右上角设置菜单中的卡组，可把卡牌拖到另一侧，或点击后选择移入。出战满 30 张时，新获得的卡自动进入备用卡库并打开管理界面；先拖出旧卡，再拖入新卡。点击「整理」可按通用在前、专职天赋在后排序；各组按基础能量升序，X费最后，同名基础版与升级版相邻。换牌免费，卡牌不会被删除。图鉴可查看全部 " + str(Data.CARDS.size()) + " 种牌和升级版。"
  text_value += "\n\n【新卡结算】\n震慑心神：单体眩晕，跳过下一次敌方行动，毒素照常结算；与冰冻不叠加跳过次数。灵感迸发：从牌堆预取3张（升级4张），依次免费使用；不足时洗入弃牌堆，预取不占手牌位置，其他抽牌仍有上限；X牌按当前能量结算且不扣能量，目标不满足毒素条件时该牌进入弃牌堆。发条炸弹：2费能力牌，下一玩家回合结束、敌人行动前对锁定目标造成21（升级28）伤害；目标死亡转向存活敌人。卸甲重击消耗全部护甲造成2倍（升级2.5倍）攻击伤害；荆棘穿刺使用反伤增加攻击伤害。毒性发作立即触发一次毒伤，基础减1层、升级不减；趁毒追击按毒层提高普通攻击伤害。"
  text_value = "【难度】\n轻松：显示下次攻击的单段伤害、连击次数和总伤害，也预告防御与蓄力。预告计入敌人的力量和虚弱，实际生命损失还会受到你的护甲影响。\n标准：隐藏所有行动预告，保留基础数值。\n勇者：隐藏预告；敌人生命 +35%，攻击、防御、蓄力 +25%，向上取整。行动模式和连击次数不变。\n轻松、标准、勇者战败后均可重新开始本小关。传奇沿用勇者数值，但战败不能重试，只能从头开始。\n难度在新冒险开始前选择，本局固定；旧版存档按轻松难度继续，已发生的行动仍显示在战斗记录中。\n\n" + text_value
  ADVENTURE_UI.help_layout(self, content, text_value)
@@ -738,9 +805,14 @@ func _unhandled_key_input(event: InputEvent) -> void:
   get_viewport().set_input_as_handled()
   return
  if not event is InputEventKey or not event.pressed or event.echo: return
+ if is_instance_valid(illustration_overlay):
+  if event.keycode == KEY_ESCAPE: close_card_illustration()
+  get_viewport().set_input_as_handled()
+  return
  if is_instance_valid(modal):
   if event.keycode == KEY_ESCAPE:
-   close_modal()
+   if modal.has_meta("back_action"): modal.get_meta("back_action").call()
+   else: close_modal()
    get_viewport().set_input_as_handled()
   return
  if event.keycode == KEY_ESCAPE:

@@ -3,6 +3,7 @@ extends RefCounted
 const Data = preload("res://Game/Scripts/CardSystem/CardCatalog.gd")
 const NameButton = preload("res://Game/Scenes/Card/CardNameButton.gd")
 const ART = preload("res://Game/Scenes/UI/AdventureUI.gd")
+const DragPreview = preload("res://Game/Scenes/Card/OwnedCardDragPreview.gd")
 var ui: Control
 var revision = 0
 var scrolls: Dictionary = {}
@@ -85,11 +86,22 @@ func show_screen(host: Control, notice: String = "", keep_scroll: bool = false) 
   scroll.set_deferred("scroll_vertical", offsets[zone])
  body.add_child(panes)
  var footer = ui.row(14)
- footer.add_child(ui.paragraph("换牌免费且即时保存；重复卡分别计数，升级状态随卡保留。\n满编时先拖出一张，再拖入新卡。", 15, ART.PAPER))
+ ui.spacer(footer)
+ var organize = ART.button(ui, "整理", organize_cards, false, Vector2(150, 56))
+ organize.name = "OrganizeDeck"
+ organize.disabled = not editable
+ organize.tooltip_text = "通用在前、专职天赋在后；按基础能量升序，X 费最后，同名基础版与升级版相邻。"
+ footer.add_child(organize)
  var done = ART.button(ui, "完成整理", ui.close_modal, true, Vector2(216, 56))
  done.name = "FinishDeckManagement"
  footer.add_child(done)
  body.add_child(footer)
+
+func organize_cards() -> void:
+ if not ui.game.organize_deck(): return
+ ui.message = ""
+ ui.commit()
+ show_screen(ui)
 
 func remember_scroll() -> void:
  for zone in scrolls:
@@ -99,9 +111,10 @@ func drag_card(tile: Control, zone: String, index: int, id: String) -> Variant:
  if not ui.game.can_edit_deck(): return null
  var destination = "reserve" if zone == "deck" else "deck"
  if not ui.game.can_move_card(zone, index, destination): return null
- var preview = ART.paper(ui, 14, true)
- preview.add_child(ui.label(Data.card(id).name + "  →  " + ("备用卡库" if destination == "reserve" else "出战卡组"), 20, ART.WOOD))
+ var preview = DragPreview.new()
+ preview.setup(ui, id)
  tile.set_drag_preview(preview)
+ tile.begin_owned_drag()
  return {"kind":"owned_card", "revision":revision, "source":zone, "index":index, "id":id}
 
 func accepts(data: Variant, destination: String) -> bool:
@@ -124,6 +137,11 @@ func transfer(source: String, index: int, destination: String, expected_revision
   ui.message = "%s已移入%s。" % [title, "出战卡组" if destination == "deck" else "备用卡库"]
   ui.commit()
   show_screen(ui, ui.message, true)
+  call_deferred("animate_arrival", destination, ui.game.s[destination].size() - 1)
+
+func animate_arrival(zone: String, index: int) -> void:
+ var tile = ui.find_child(("DeckCard" if zone == "deck" else "ReserveCard") + str(index), true, false)
+ if is_instance_valid(tile): tile.animate_arrival()
 
 func inspect_card(source: String, index: int) -> void:
  remember_scroll()

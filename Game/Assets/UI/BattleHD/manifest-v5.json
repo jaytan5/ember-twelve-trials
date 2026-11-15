@@ -1,0 +1,278 @@
+{
+  "version": 5,
+  "installed": true,
+  "source": "New HD art from V4; V5 fixed captions use original project FangYuan wght800 BEVL100 and shadows. Reference screenshot UI is not used in production.",
+  "scene": "res://Game/Scenes/Battle/BattleScreen.gd",
+  "assets": [
+    {
+      "path": "boots.png",
+      "bytes": 87627,
+      "sha256": "808a40ff037e3560821939e7e7183dc1d667b30f89dc0126038c8933b226285f",
+      "legacy_unused": false
+    },
+    {
+      "path": "coin.png",
+      "bytes": 77204,
+      "sha256": "9fce5e14a14da1f8393216c6e60fd4e0aafbe14edc2ed204b76c868e0fd69127",
+      "legacy_unused": false
+    },
+    {
+      "path": "cream_plate.png",
+      "bytes": 162110,
+      "sha256": "189dc6e2df9e33a4d37d24830d8fe80de1f0492ba61c2034c1140092c5f830c1",
+      "legacy_unused": false
+    },
+    {
+      "path": "dark_plate.png",
+      "bytes": 195714,
+      "sha256": "da360cd2ed3c1b13d357c7ac7ea1fbd181fbc8eafffd693f0623920d6ae53a15",
+      "legacy_unused": false
+    },
+    {
+      "path": "discard.png",
+      "bytes": 70703,
+      "sha256": "b8a7dccd374137d5b9dcfe4f939e80ede1938305ee1ab1b47f48e625d5c0a62a",
+      "legacy_unused": false
+    },
+    {
+      "path": "draw.png",
+      "bytes": 81445,
+      "sha256": "c6b06211154fa46a4a220a274c077fb184be5ef6bdf16b887f487122cfd341b1",
+      "legacy_unused": false
+    },
+    {
+      "path": "energy_empty.png",
+      "bytes": 247265,
+      "sha256": "2f802b795afb1736f562f2efa9ab7db8b10032f655254cd9888193ebf33da33b",
+      "legacy_unused": false
+    },
+    {
+      "path": "energy_full.png",
+      "bytes": 219671,
+      "sha256": "1cbde40c276cd048dd613ac1da1b9b7849e34ccb4996dd19dbab1080bd0b4e1f",
+      "legacy_unused": false
+    },
+    {
+      "path": "energy_ring.png",
+      "bytes": 275455,
+      "sha256": "740e02afd493a9c17ab0116a54407fb35dffc30d2884055692347567e8da603b",
+      "legacy_unused": false
+    },
+    {
+      "path": "energy_use.png",
+      "bytes": 277931,
+      "sha256": "d2b7be5c00ecb99fabf68947e5f3663b02192e5da6c66f38772ec857e2043120",
+      "legacy_unused": false
+    },
+    {
+      "path": "exile.png",
+      "bytes": 94778,
+      "sha256": "823d3f28f6ba85e97b2e0c33694f17dd58ef0bd8012956f41014e4bbf362213d",
+      "legacy_unused": false
+    },
+    {
+      "path": "gear.png",
+      "bytes": 93416,
+      "sha256": "8e4b6d4a3ef84e71472eb911a515a89668b83cf3ca69ad9089f4c74c7bb2811b",
+      "legacy_unused": false
+    },
+    {
+      "path": "green_plate.png",
+      "bytes": 141641,
+      "sha256": "e497b411f2f059c3d37a24b96284f4cf84b2fac43cf68706683d40f18e0daaea",
+      "legacy_unused": false
+    },
+    {
+      "path": "heart.png",
+      "bytes": 116548,
+      "sha256": "9e8c1037e70631446060ab01de56a14de1189f31436c24338fcfef9c49aefb05",
+      "legacy_unused": false
+    },
+    {
+      "path": "heart_icon.png",
+      "bytes": 74684,
+      "sha256": "b7e5ab9444ca8a0d0a7c5f99f8da5d2688529606c098821debe15fdb952b2e88",
+      "legacy_unused": false
+    },
+    {
+      "path": "intent_bubble.png",
+      "bytes": 163216,
+      "sha256": "a5e4b843ed4f5d176ee29ba0d89b9ca89f6edb7cc66dc569f5f7ecc5403a47e8",
+      "legacy_unused": false
+    },
+    {
+      "path": "leaf.png",
+      "bytes": 73871,
+      "sha256": "8bd7fb1f230d3f8acf42c06f22f8e6982f12405c95f9ebebdc5ca27c0be0c804",
+      "legacy_unused": false
+    },
+    {
+      "path": "name_plate.png",
+      "bytes": 125403,
+      "sha256": "e74443b6946684a01a27e5cc92ae135c392ca91464eeed6915aa8a3d53f23545",
+      "legacy_unused": false
+    },
+    {
+      "path": "pin.png",
+      "bytes": 61818,
+      "sha256": "368d40df38fa26e0b2ac5d149f58ba172cd9468b50fb9a82c589b7eb4eae543d",
+      "legacy_unused": false
+    },
+    {
+      "path": "potion.png",
+      "bytes": 79484,
+      "sha256": "f449457ff0625013f987bfe14ec5ff4667620ba92146fefd572b80d560ea400f",
+      "legacy_unused": false
+    },
+    {
+      "path": "scroll.png",
+      "bytes": 87093,
+      "sha256": "c72fb6db211ee48279cf74886bfe03893e7304947dd408c7a4248040195b649c",
+      "legacy_unused": false
+    },
+    {
+      "path": "shield.png",
+      "bytes": 81921,
+      "sha256": "c8eb6cceab94560ba081a2637fb92ecf22e1083f72d3a1e1476edacaea92cff9",
+      "legacy_unused": false
+    },
+    {
+      "path": "slash.png",
+      "bytes": 107085,
+      "sha256": "c62b13e8c78a83f31f1b5aff1289d73d34f9663e056e584ec9f634f6ca6868e2",
+      "legacy_unused": false
+    },
+    {
+      "path": "spiral.png",
+      "bytes": 97093,
+      "sha256": "d9b7303b84ac18e20062eff290831df6d0885fdca123bfbb86b916646398abb6",
+      "legacy_unused": false
+    },
+    {
+      "path": "status_slot.png",
+      "bytes": 154525,
+      "sha256": "7a667443004249cb868cf60e070fa35d168ed6c4f8958ece4013097bd07b5e18",
+      "legacy_unused": false
+    },
+    {
+      "path": "strength.png",
+      "bytes": 87500,
+      "sha256": "8ef83c3a230ef57ea57c574270b8de4feb0f865e46ea39ee7c9cdf62e9bde066",
+      "legacy_unused": false
+    },
+    {
+      "path": "swords.png",
+      "bytes": 95386,
+      "sha256": "49ddce7878ee0e98ecf2398976c81bd3ea28e8df37d77229c66bc886a6e4cdca",
+      "legacy_unused": false
+    },
+    {
+      "path": "target_ring.png",
+      "bytes": 95190,
+      "sha256": "b1a15728f5bba338b7ad4bda17205700822ea5e590085a0a37ff6798ba188698",
+      "legacy_unused": false
+    },
+    {
+      "path": "v4/discard_fixed.png",
+      "bytes": 284182,
+      "sha256": "debdf4f7cec683372fe92d87b1e686b96721c6eca9f35b22cf96a2bf733588aa",
+      "legacy_unused": true
+    },
+    {
+      "path": "v4/draw_fixed.png",
+      "bytes": 296856,
+      "sha256": "f595cd0186068e6d249f9e71d8f68b5b00b9bf4004294ad1a7178b7876def660",
+      "legacy_unused": true
+    },
+    {
+      "path": "v4/end_fixed.png",
+      "bytes": 641382,
+      "sha256": "cde009aeb3a31320cf2ae601ac45c22b31b79e947d6779ad565b8044b7fd61c6",
+      "legacy_unused": true
+    },
+    {
+      "path": "v4/exile_fixed.png",
+      "bytes": 301568,
+      "sha256": "387853ddeb0475aced25196e047125f251c145a93038ff3f4272a0273012563d",
+      "legacy_unused": true
+    },
+    {
+      "path": "v4/header.png",
+      "bytes": 311609,
+      "sha256": "61c4a709af9ea66c21252905a5de09e2345ed751a9f260b7684ac533afb30fb9",
+      "legacy_unused": false
+    },
+    {
+      "path": "v4/health.png",
+      "bytes": 892048,
+      "sha256": "7352388a0189f1d4aca3939e912d00c56ffea6a1391a0abe491bfe91bf6dddcf",
+      "legacy_unused": false
+    },
+    {
+      "path": "v4/health_fill_face.png",
+      "bytes": 177422,
+      "sha256": "61fb3eb3f83fa4fcbd07934946e01ec8f3e9f22a693104a533544367d71ccd24",
+      "legacy_unused": false
+    },
+    {
+      "path": "v4/log.png",
+      "bytes": 1657836,
+      "sha256": "5148896e98d4348e0f15efd36bb709cdfd8c0c60589aee0167ae39e9ae3853fe",
+      "legacy_unused": false
+    },
+    {
+      "path": "v4/tray.png",
+      "bytes": 1777484,
+      "sha256": "f353a3db01e64a81ad86b134411380a24f79a20f8d47c9edcf10deba385eede4",
+      "legacy_unused": false
+    },
+    {
+      "path": "v5/discard_blank.png",
+      "bytes": 565715,
+      "sha256": "4b41a355d9708a2575323959c70f8518023f12849a6f686503fc6b52ffd1b4e3",
+      "legacy_unused": false
+    },
+    {
+      "path": "v5/discard_fixed.png",
+      "bytes": 282560,
+      "sha256": "d76359e472c0e01a79a65105dd38f1537db94942b9ad0156a27dc5157860268b",
+      "legacy_unused": false
+    },
+    {
+      "path": "v5/draw_blank.png",
+      "bytes": 568516,
+      "sha256": "26b80aed9841fd3223a3eee1b85e998bed38e882036908e55f4475cd15233d28",
+      "legacy_unused": false
+    },
+    {
+      "path": "v5/draw_fixed.png",
+      "bytes": 294825,
+      "sha256": "6a4b5ec6d01b39400055713ac2259eeec4235ee05fd25f32c33f66d3d4e72ac5",
+      "legacy_unused": false
+    },
+    {
+      "path": "v5/end.png",
+      "bytes": 1387009,
+      "sha256": "a9c828a11ebf28addaccde662a6d2d57924e7f753d7e3bf37da2eeddbe47f553",
+      "legacy_unused": false
+    },
+    {
+      "path": "v5/end_fixed.png",
+      "bytes": 632172,
+      "sha256": "eb6464ee90f691a2fd015574840185a2ae47789db32b8e208b7b33ac581539c6",
+      "legacy_unused": false
+    },
+    {
+      "path": "v5/exile_blank.png",
+      "bytes": 569515,
+      "sha256": "8941d5ad90eddd0dea960821f5ff2df896c8f00e60c69e90a669adc0b727b2ab",
+      "legacy_unused": false
+    },
+    {
+      "path": "v5/exile_fixed.png",
+      "bytes": 298231,
+      "sha256": "487956197470bfbeb9cd816f45abe351231533dfd1ae4e36cbf7283da437a7fa",
+      "legacy_unused": false
+    }
+  ]
+}

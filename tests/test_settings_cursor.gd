@@ -87,7 +87,7 @@ func run() -> void:
   ui.settings.load_settings()
   expect(is_equal_approx(float(ui.settings.get(channel + "_volume")), 1.0), channel + " persists")
 
- for entry in [["基础设置", 31], ["声音设置", 24], ["总音量", 18], ["调整后立即生效", 15], ["选择窗口或全屏显示", 14], ["版权、字体授权及 AI 资产声明", 16], ["Esc", 14]]:
+ for entry in [["基础设置", 31], ["声音设置", 24], ["总音量", 18], ["调整后立即生效", 15], ["选择窗口或全屏显示", 14], ["版权、字体授权及 AI 资产声明", 16]]:
   var label = find_label(entry[0])
   expect(label != null and label.get_theme_font_size("font_size") == entry[1], "larger text: " + entry[0])
 

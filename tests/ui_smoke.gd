@@ -17,7 +17,7 @@ func capture(name_value: String) -> void:
  if DisplayServer.get_name() != "headless":
   await RenderingServer.frame_post_draw
   root.get_texture().get_image().save_png("res://test-results/" + name_value + ".png")
- check_bounds(ui.layout if is_instance_valid(ui.layout) else ui.find_child("AdventureMapScreen" if ui.screen == "map" else ("HomeScreen" if ui.screen == "home" else "TalentScreen"), true, false))
+ check_bounds(ui.layout if is_instance_valid(ui.layout) else ui.find_child("AdventureMapScreen" if ui.screen == "map" else ("HomeScreen" if ui.screen == "home" else ("BattleScreen" if ui.screen == "run" and ui.game.s.get("phase")=="battle" else "TalentScreen")), true, false))
  if is_instance_valid(ui.modal): check_bounds(ui.modal)
  print("UI SCREEN: ", name_value)
 
@@ -247,9 +247,10 @@ func test_navigation() -> void:
  await click_node(ui.find_child("ConfirmRoute", true, false))
  expect(ui.screen == "map" and ui.game.s.route == "bastion" and ui.game.s.deck.size() == 17, "route confirmation creates adventure on map")
  await capture("navigation-map")
- expect(ui.find_child("ChapterMap", true, false).get_child_count() == 4, "map has four chapter areas")
+ var map_screen = ui.find_child("AdventureMapScreen", true, false)
+ expect(map_screen.CHAPTERS.size() == 4 and map_screen.design.get_node("MapBackground").texture.resource_path.ends_with("定稿_v2/background.png"), "book background has four chapter areas")
  for stage in range(1, 13):
-  expect(not ui.find_child("MapStage_%d" % stage, true, false).disabled, "all map stages can be browsed: %d" % stage)
+  expect(ui.find_child("MapStage_%d" % stage, true, false).disabled == (stage > 3), "only the current chapter can be browsed: %d" % stage)
  var before = ui.game.s.duplicate(true)
  await press_key(KEY_SPACE)
  await press_key(KEY_1)
@@ -259,8 +260,15 @@ func test_navigation() -> void:
  await click_node(ui.find_child("MapEnterButton", true, false))
  expect(ui.screen == "run" and ui.game.s == before, "map entry preserves prepared battle")
  await capture("navigation-battle")
- var hero: Rect2 = ui.find_child("HeroPanel", true, false).get_global_rect()
- var hand: Rect2 = ui.find_child("HandScroll", true, false).get_global_rect()
+ # HeroPanel includes transparent wood padding; check the visible HUD controls.
+ var hero: Rect2 = ui.find_child("HeroHealth", true, false).get_global_rect()
+ for id in ["ArmorBadge", "HeroEnergy", "BattlePotion"]:
+  hero = hero.merge(ui.find_child(id, true, false).get_global_rect())
+ var hand_cards = ui.find_child("HandScroll", true, false).cards.get_children()
+ var hand = Rect2(hand_cards[0].get_global_transform() * Vector2.ZERO, Vector2.ZERO)
+ for card in hand_cards:
+  for corner in [Vector2.ZERO, Vector2(card.size.x, 0), card.size, Vector2(0, card.size.y)]:
+   hand = hand.expand(card.get_global_transform() * corner)
  var end: Rect2 = ui.find_child("EndTurn", true, false).get_global_rect()
  expect(hero.end.x <= hand.position.x and hand.end.x <= end.position.x, "hero left and end turn right leave space for hand")
  await click_node(ui.find_child("EndTurn", true, false))
@@ -429,7 +437,8 @@ func test_difficulty_ui() -> void:
   ui.render()
   await capture("difficulty-battle-" + difficulty)
   var intent = ui.find_child("EnemyIntent0", true, false)
-  expect(intent.text == ("连续攻击 6 ×2（共 12）" if difficulty == "easy" else "行动未知"), "battle preview text: " + difficulty)
+  expect(intent.text == ("6×2" if difficulty == "easy" else "行动未知"), "battle preview text: " + difficulty)
+  if difficulty == "easy": expect(ui.find_child("EnemyPanel0",true,false).tooltip_text=="连续攻击 6 ×2（共 12）","compact intent retains full attack explanation")
   if difficulty != "easy":
    var hidden_color = intent.get_theme_color("font_color")
    expect(hidden_color == ui.MUTED and intent.tooltip_text == "", "hidden attack has no color or tooltip leak")

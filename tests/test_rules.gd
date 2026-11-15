@@ -128,6 +128,8 @@ func test_flow() -> void:
   check(g.s.phase == "reward", "reward phase")
   if stage % 3 == 0:
    check(g.s.reward_cards.all(func(id): return id.ends_with("+")), "boss upgraded rewards")
+  else:
+   check(g.s.reward_cards.all(func(id): return not id.ends_with("+")), "normal rewards never upgraded")
   var old_size: int = g.s.deck.size() + g.s.reserve.size()
   g.take_card(0)
   check(g.s.deck.size() + g.s.reserve.size() == old_size + 1, "reward card added to equipped deck or reserve")
@@ -137,6 +139,7 @@ func test_flow() -> void:
    g.take_relic(0)
    check(g.s.relics.size() == old_relics + 1, "relic obtained")
   check(g.s.phase == "camp", "camp entered")
+  check(g.s.shop_cards.all(func(id): return not id.ends_with("+")), "shop offers only basic cards")
   g.s.gold = 300
   check(g.buy_card(0) and not g.buy_card(0), "shop item bought once")
   check(g.s.gold == 255, "shop cost")
@@ -145,7 +148,7 @@ func test_flow() -> void:
   g.s.potions = 1
   check(g.buy_potion() and not g.buy_potion(), "potion capacity")
   check(not g.has_method("remove_card"), "permanent card removal is unavailable")
-  if stage == 1:
+  if stage == 3:
    check(g.upgrade_card(0) and g.s.deck[0].ends_with("+"), "upgrade")
    var hp: int = g.s.hp
    g.rest()
@@ -240,8 +243,7 @@ func simulate(route: String, seed_value: int):
      var upgraded = false
      for i in range(g.s.deck.size()):
       if not g.s.deck[i].ends_with("+") and Data.card(g.s.deck[i]).route == route:
-       g.upgrade_card(i)
-       upgraded = true
+       upgraded = g.upgrade_card(i)
        break
      if not upgraded: g.rest()
     if g.s.hp < g.s.max_hp - 20: g.buy_heal()

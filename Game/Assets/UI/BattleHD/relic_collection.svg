@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160">
+ <defs>
+  <linearGradient id="gold" x2=".3" y2="1"><stop stop-color="#fff6b1"/><stop offset=".35" stop-color="#ffc941"/><stop offset=".72" stop-color="#d9810b"/><stop offset="1" stop-color="#fff097"/></linearGradient>
+  <linearGradient id="gem" x2=".7" y2="1"><stop stop-color="#f5d5ff"/><stop offset=".42" stop-color="#aa5aed"/><stop offset="1" stop-color="#471578"/></linearGradient>
+  <radialGradient id="base"><stop stop-color="#9b5528"/><stop offset="1" stop-color="#381a0f"/></radialGradient>
+ </defs>
+ <path d="M80 10 102 25 128 28 134 55 150 80 134 105 128 132 102 135 80 150 58 135 32 132 26 105 10 80 26 55 32 28 58 25Z" fill="#32150c" opacity=".65" transform="translate(1 5)"/>
+ <path d="M80 6 102 21 128 24 134 51 150 76 134 101 128 128 102 131 80 146 58 131 32 128 26 101 10 76 26 51 32 24 58 21Z" fill="url(#gold)" stroke="#80410b" stroke-width="3"/>
+ <circle cx="80" cy="76" r="53" fill="url(#base)" stroke="#ffdf73" stroke-width="4"/>
+ <path d="M80 28 111 60 101 108 80 124 59 108 49 60Z" fill="url(#gold)" stroke="#673413" stroke-width="3"/>
+ <path d="M80 36 103 62 95 101 80 114 65 101 57 62Z" fill="url(#gem)" stroke="#ffe9a5" stroke-width="2"/>
+ <path d="M80 36 80 68 57 62Z" fill="#efd0ff"/>
+ <path d="M80 36 103 62 80 68Z" fill="#c985ff"/>
+ <path d="M57 62 80 68 65 101Z" fill="#9e4ade"/>
+ <path d="M103 62 80 68 95 101Z" fill="#7622b3"/>
+ <path d="M65 101 80 68 80 114Z" fill="#bf70f5"/>
+ <path d="M95 101 80 68 80 114Z" fill="#672294"/>
+ <path d="m37 45 3-9 3 9 9 3-9 3-3 9-3-9-9-3Z" fill="#fff7d3"/>
+ <path d="m120 102 2-6 2 6 6 2-6 2-2 6-2-6-6-2Z" fill="#fff2b4"/>
+</svg>

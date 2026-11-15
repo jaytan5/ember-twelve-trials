@@ -11,6 +11,8 @@ const DECK_MIN = 15
 const POTION_LIMIT = 2
 const FATE_LIMIT = 3
 var s: Dictionary = {}
+## UI-only journal, serialized separately from the deterministic battle state.
+var presentation: Dictionary = {}
 var rng = RandomNumberGenerator.new()
 var capture_combat_events = false
 var combat_events: Array = []
@@ -20,6 +22,7 @@ func record_combat_event(target: int, before: int, after: int, kind: String) -> 
   combat_events.append({"target":target, "before":before, "after":after, "amount":absi(after - before), "kind":kind})
 
 func new_run(route: String, seed_value: int = 0, difficulty: String = "easy") -> void:
+ presentation = {"map_seen_chapter":1,"map_last_stage":1}
  rng.randomize()
  if seed_value != 0: rng.seed = seed_value
  var r: Dictionary = Data.ROUTES[route]
@@ -357,8 +360,11 @@ func rest() -> void:
  s.camp_used = true
  note("营火休整：恢复 %d 生命。" % amount)
 
+func can_forge() -> bool:
+ return s.get("phase", "") == "camp" and not s.camp_used
+
 func upgrade_card(index: int) -> bool:
- if s.phase != "camp" or s.camp_used or index < 0 or index >= s.deck.size(): return false
+ if not can_forge() or index < 0 or index >= s.deck.size(): return false
  if s.deck[index].ends_with("+"): return false
  s.deck[index] += "+"
  s.camp_used = true
@@ -413,6 +419,11 @@ func can_acquire_card(id: String) -> bool:
 func can_edit_deck() -> bool:
  return s.get("phase", "") in ["camp", "reward", "relic"] or can_retry_battle()
 
+func organize_deck() -> bool:
+ if not can_edit_deck(): return false
+ for zone in ["deck", "reserve"]: DeckSystem.organize(s[zone])
+ return true
+
 func can_move_card(source: String, index: int, destination: String) -> bool:
  if not can_edit_deck() or source not in ["deck", "reserve"] or destination not in ["deck", "reserve"] or source == destination: return false
  if index < 0 or index >= s[source].size(): return false
@@ -433,6 +444,7 @@ func move_card(source: String, index: int, destination: String) -> bool:
 func save_run(path: String = "user://run_save.json") -> Error:
  var storage = SaveSystem.new()
  storage.s = s
+ storage.presentation = presentation
  storage.rng.state = rng.state
  return storage.save_run(path)
 
@@ -440,6 +452,7 @@ func load_run(path: String = "user://run_save.json") -> bool:
  var storage = SaveSystem.new()
  if not storage.load_run(path): return false
  s = storage.s
+ presentation = storage.presentation
  rng.state = storage.rng.state
  return true
 

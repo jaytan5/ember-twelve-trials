@@ -1,0 +1,157 @@
+{
+  "version": 2,
+  "designSize": [
+    1671,
+    941
+  ],
+  "sprites": {
+    "back": {
+      "file": "approved-reference.png",
+      "rect": [
+        13,
+        12,
+        118,
+        114
+      ],
+      "originalPixels": true
+    },
+    "settings": {
+      "file": "approved-reference.png",
+      "rect": [
+        1544,
+        10,
+        118,
+        122
+      ],
+      "originalPixels": true
+    },
+    "enter": {
+      "file": "approved-reference.png",
+      "rect": [
+        1309,
+        770,
+        309,
+        118
+      ],
+      "originalPixels": true
+    },
+    "healthUnit": {
+      "file": "approved-reference.png",
+      "rect": [
+        139,
+        0,
+        366,
+        140
+      ],
+      "originalPixels": true,
+      "compound": true,
+      "ninePatch": {
+        "left": 140,
+        "right": 35,
+        "top": 37,
+        "bottom": 35,
+        "heightLocked": true
+      }
+    },
+    "traveler": {
+      "file": "approved-reference.png",
+      "rect": [
+        263,
+        291,
+        168,
+        132
+      ],
+      "originalPixels": true
+    },
+    "panel": {
+      "file": "controls-atlas.png",
+      "rect": [
+        359,
+        499,
+        367,
+        527
+      ]
+    },
+    "ordinary": {
+      "file": "nodes-perspective-v2.png",
+      "rect": [
+        24,
+        320,
+        414,
+        342
+      ],
+      "bodyRect": [
+        8,
+        0,
+        377,
+        310
+      ],
+      "faceCenter": [
+        197,
+        135
+      ],
+      "preserveAspect": true
+    },
+    "boss": {
+      "file": "nodes-perspective-v2.png",
+      "rect": [
+        466,
+        241,
+        414,
+        421
+      ],
+      "bodyRect": [
+        9,
+        79,
+        378,
+        310
+      ],
+      "faceCenter": [
+        202,
+        214
+      ],
+      "preserveAspect": true
+    },
+    "complete": {
+      "file": "nodes-perspective-v2.png",
+      "rect": [
+        912,
+        320,
+        412,
+        342
+      ],
+      "bodyRect": [
+        8,
+        0,
+        377,
+        310
+      ],
+      "faceCenter": [
+        196,
+        139.5
+      ],
+      "preserveAspect": true
+    },
+    "bossComplete": {
+      "file": "nodes-perspective-v2.png",
+      "rect": [
+        1354,
+        242,
+        414,
+        421
+      ],
+      "bodyRect": [
+        9,
+        78,
+        377,
+        310
+      ],
+      "faceCenter": [
+        197.5,
+        220.5
+      ],
+      "preserveAspect": true
+    }
+  },
+  "renderingRule": "Uniform scaling only. Designated background patches may use nine-slice. Text is never bitmap-stretched."
+}
