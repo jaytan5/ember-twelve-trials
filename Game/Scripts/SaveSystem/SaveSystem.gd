@@ -9,11 +9,16 @@ var rng = RandomNumberGenerator.new()
 
 ## A save is written to "<path>.tmp", verified, copied to "<path>.bak", then moved over
 ## "<path>". The previous save stays intact until a complete new copy exists.
+static func _save_candidates(path: String) -> Array[String]:
+ return [path, path + ".tmp", path + ".bak"]
+
 static func has_save(path: String = SAVE_PATH) -> bool:
- return FileAccess.file_exists(path) or FileAccess.file_exists(path + ".bak")
+ for candidate in _save_candidates(path):
+  if FileAccess.file_exists(candidate): return true
+ return false
 
 static func delete_save(path: String = SAVE_PATH) -> void:
- for candidate in [path, path + ".tmp", path + ".bak"]:
+ for candidate in _save_candidates(path):
   if FileAccess.file_exists(candidate): DirAccess.remove_absolute(ProjectSettings.globalize_path(candidate))
 
 func save_run(path: String = SAVE_PATH) -> Error:
@@ -36,9 +41,8 @@ func save_run(path: String = SAVE_PATH) -> Error:
  return result
 
 func load_run(path: String = SAVE_PATH) -> bool:
- # Prefer the main save. A verified .tmp exists only if the final move was interrupted;
- # .bak holds the last verified save if the main file is damaged.
- for candidate in [path, path + ".tmp", path + ".bak"]:
+ # Prefer the main save, then try an interrupted write and the last verified backup.
+ for candidate in _save_candidates(path):
   if load_file(candidate): return true
  return false
 

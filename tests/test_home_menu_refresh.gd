@@ -50,6 +50,7 @@ func click_at(p: Vector2) -> void:
 func run() -> void:
  DirAccess.make_dir_recursive_absolute(OUTPUT)
  save_existed = FileAccess.file_exists("user://run_save.json")
+ var save_available := save_existed or FileAccess.file_exists("user://run_save.json.bak") or FileAccess.file_exists("user://run_save.json.tmp")
  settings_existed = FileAccess.file_exists("user://settings.cfg")
  save_before = FileAccess.get_file_as_bytes("user://run_save.json") if save_existed else PackedByteArray()
  settings_before = FileAccess.get_file_as_bytes("user://settings.cfg") if settings_existed else PackedByteArray()
@@ -73,7 +74,7 @@ func run() -> void:
  var start: TextureButton = ui.find_child("HomeNew", true, false)
  var resume: TextureButton = ui.find_child("HomeContinue", true, false)
  var gear: TextureButton = ui.find_child("HomeSettings", true, false)
- expect(resume.disabled == not save_existed, "continue enabled state follows existing save")
+ expect(resume.disabled == not save_available, "continue enabled state follows all save copies")
  expect(start.caption_label.text == "开始游戏" and resume.caption_label.text == "继续游戏", "engine labels are correct")
  expect(start.caption_label.mouse_filter == Control.MOUSE_FILTER_IGNORE, "label cannot intercept button input")
  expect(start.texture_normal.atlas.resource_path.contains("圆角立体版") and gear.texture_normal.atlas.resource_path.contains("圆角立体版"), "new artwork actually used by running game")
@@ -100,7 +101,7 @@ func run() -> void:
  await capture("主界面_1600x900_启用样式")
  start.grab_focus()
  await key(KEY_DOWN)
- expect(root.gui_get_focus_owner() == (gear if not save_existed else resume), "keyboard focus order respects actual save availability")
+ expect(root.gui_get_focus_owner() == (resume if save_available else gear), "keyboard focus order respects actual save availability")
  gear.grab_focus()
  await key(KEY_ENTER)
  expect(ui.modal != null, "keyboard activates gear")
@@ -149,6 +150,9 @@ func run() -> void:
  if save_existed: expect(FileAccess.get_file_as_bytes("user://run_save.json") == save_before, "save bytes unchanged")
  if settings_existed: expect(FileAccess.get_file_as_bytes("user://settings.cfg") == settings_before, "settings bytes unchanged")
  print("HOME REFRESH CHECKS: ", checks, " PASSED: ", checks - errors, " FAILED: ", errors)
+ music.stop()
+ video.stop()
+ await create_timer(0.2).timeout
  ui.queue_free()
  await process_frame
  ui = null

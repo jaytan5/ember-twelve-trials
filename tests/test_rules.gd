@@ -21,6 +21,7 @@ func _init() -> void:
   check(g.s.hp == Data.ROUTES[route].hp, "route health")
  test_damage()
  test_flow()
+ test_healing_near_full()
  test_save()
  test_expanded_cards()
  test_balance_rules()
@@ -158,6 +159,32 @@ func test_flow() -> void:
    check(not g.upgrade_card(1), "upgrade and rest exclusive")
   g.next_stage()
 
+func test_healing_near_full() -> void:
+ var g = Run.new()
+ g.new_run("venom", 8)
+ g.s.hp = g.s.max_hp - 1
+ g.s.recoverable_hp = 1
+ var potions_before: int = g.s.potions
+ check(g.use_potion() and g.s.hp == g.s.max_hp and g.s.potions == potions_before - 1, "one missing HP consumes one potion")
+ check(g.s.log.back() == "使用治疗药水，恢复 1 生命。" and g.s.recoverable_hp == 0, "potion reports and clears only the actual wound")
+ check(not g.use_potion() and g.s.potions == potions_before - 1, "full health preserves the remaining potion")
+ g.enter_camp()
+ g.s.hp = g.s.max_hp - 1
+ check(g.rest_amount() == 1, "camp previews the effective healing")
+ g.rest()
+ check(g.s.hp == g.s.max_hp and g.s.camp_used and g.s.log.back() == "营火休整：恢复 1 生命。", "camp rest records the actual healing")
+ g.enter_camp()
+ g.rest()
+ check(not g.s.camp_used, "rest at full health preserves the free camp action")
+ g.s.stage = 3
+ g.start_battle()
+ g.s.hp = g.s.max_hp - 1
+ for enemy in g.s.enemies: enemy.hp = 0
+ g.check_outcome()
+ var path = "res://test-results/reward-heal.json"
+ var copy = Run.new()
+ check(g.save_run(path) == OK and copy.load_run(path) and copy.s.get("last_heal", -1) == 1 and copy.s.hp == copy.s.max_hp, "effective victory healing survives a reload on the reward screen")
+
 func test_save() -> void:
  var g = Run.new()
  g.new_run("venom", 8)
@@ -183,6 +210,7 @@ func test_save() -> void:
  DirAccess.rename_absolute(ProjectSettings.globalize_path(path + ".bak"), ProjectSettings.globalize_path(path + ".tmp"))
  DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
  var interrupted = Run.new()
+ check(SaveSystem.has_save(path), "interrupted save is discoverable when only the temp file survives")
  check(interrupted.load_run(path) and interrupted.s.gold == 777, "interrupted replace recovers from verified temp file")
  SaveSystem.delete_save(path)
  check(not SaveSystem.has_save(path) and not FileAccess.file_exists(path + ".tmp"), "delete_save removes every copy")

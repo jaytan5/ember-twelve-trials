@@ -108,6 +108,13 @@ func capture(filename: String) -> void:
   await RenderingServer.frame_post_draw
   root.get_texture().get_image().save_png("res://test-results/" + filename + ".png")
 
+func check_camp_warning(offer: String) -> void:
+ ui.show_unused_camp_warning()
+ var labels = ui.modal.find_children("*", "Label", true, false)
+ check(labels.any(func(label): return label.text.get_slice("\n", 0) == offer), "camp warning offers available actions: " + offer)
+ check(root.gui_get_focus_owner() == ui.modal.find_child("ReturnToCamp", true, false), "camp warning focuses the safe return action")
+ ui.close_modal()
+
 func test_ui() -> void:
  root.size = Vector2i(1600, 900)
  ui = TestShell.new()
@@ -120,10 +127,15 @@ func test_ui() -> void:
  ui.render()
  await settle()
  check(not ui.find_child("CampForge", true, false).disabled, "ordinary camp forge button is enabled")
- ui.show_unused_camp_warning()
- await settle()
- check(ui.modal.find_children("*", "Label", true, false).any(func(label): return label.text.contains("你仍可以免费休息或升级一张牌。")), "ordinary camp warning offers both rest and forging")
- ui.close_modal()
+ check_camp_warning("你仍可以免费升级一张牌。")
+ ui.game.s.hp -= 1
+ check_camp_warning("你仍可以免费休息或升级一张牌。")
+ var equipped: Array = ui.game.s.deck
+ ui.game.s.deck = equipped.map(func(id): return id.trim_suffix("+") + "+")
+ check_camp_warning("你仍可以免费休息。")
+ ui.game.s.hp = ui.game.s.max_hp
+ check(not ui.show_unused_camp_warning() and ui.modal == null, "full health and fully upgraded deck allow departure without a warning")
+ ui.game.s.deck = equipped
  ui.show_deck_manager()
  await settle()
  var organize = ui.find_child("OrganizeDeck", true, false)

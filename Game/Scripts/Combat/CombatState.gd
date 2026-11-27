@@ -179,8 +179,7 @@ func hit_enemy(index: int, amount: int, direct: bool = false, attack: bool = fal
  s.damage_total += dealt
  if amount > 0: record_combat_event(index, before, e.hp, "damage" if dealt > 0 else "blocked")
  if dealt > 0 and s.lifesteal > 0 and s.hp > 0:
-  var restored = mini(int(floor(dealt * s.lifesteal / 100.0)), s.max_hp - s.hp)
-  heal_player(restored)
+  var restored = heal_player(floori(dealt * s.lifesteal / 100.0))
   if restored > 0: note("吸血恢复 %d 生命。" % restored)
  if e.hp <= 0: note("击败 %s！" % e.name)
 
@@ -218,13 +217,17 @@ func play(index: int) -> bool:
 func total_thorns() -> int:
  return s.thorns + s.temp_thorns
 
-func heal_player(amount: int) -> void:
+func healing_amount(amount: int) -> int:
+ return clampi(amount, 0, maxi(0, s.max_hp - s.hp))
+
+func heal_player(amount: int) -> int:
  var before: int = s.hp
- var restored = mini(amount, s.max_hp - s.hp)
+ var restored = healing_amount(amount)
  s.hp += restored
  if restored > 0: record_combat_event(-1, before, s.hp, "heal")
  # Any healing pays down the same recent wound budget, including potions.
  s.recoverable_hp = maxi(0, s.recoverable_hp - restored)
+ return restored
 
 func attack_value(e: Dictionary, intent: Dictionary) -> int:
  var damage: int = intent.amount + e.strength
@@ -303,9 +306,11 @@ func check_outcome() -> void:
   s.last_gold = (Data.REWARD.boss_gold if boss else Data.REWARD.normal_gold) + relic_bonus("victory_gold")
   s.gold += s.last_gold
   var hp_before_reward: int = s.hp
-  s.hp = mini(s.max_hp, s.hp + relic_bonus("victory_heal"))
-  if boss: s.hp = mini(s.max_hp, s.hp + Data.REWARD.boss_heal)
-  if s.hp > hp_before_reward: record_combat_event(-1, hp_before_reward, s.hp, "heal")
+  var reward_heal = relic_bonus("victory_heal")
+  if boss: reward_heal += Data.REWARD.boss_heal
+  s.last_heal = healing_amount(reward_heal)
+  s.hp += s.last_heal
+  if s.last_heal > 0: record_combat_event(-1, hp_before_reward, s.hp, "heal")
   s.reward_cards = roll_cards(Data.REWARD.choices, boss)
   s.boss_reward_taken = false
   s.relic_choices = roll_relics() if boss else []
@@ -351,12 +356,13 @@ func is_boss_stage(stage: int = -1) -> bool:
  return Data.is_boss_stage(int(s.stage) if stage < 0 else stage)
 
 func rest_amount() -> int:
- return int(ceil(s.max_hp * 0.25))
+ return healing_amount(ceili(s.max_hp * 0.25))
 
 func rest() -> void:
  if s.phase != "camp" or s.camp_used: return
  var amount = rest_amount()
- s.hp = mini(s.max_hp, s.hp + amount)
+ if amount <= 0: return
+ s.hp += amount
  s.camp_used = true
  note("营火休整：恢复 %d 生命。" % amount)
 
@@ -382,7 +388,7 @@ func buy_card(index: int) -> bool:
 func buy_heal() -> bool:
  if s.phase != "camp" or s.gold < Data.REWARD.heal_price or s.shop_healed or s.hp >= s.max_hp: return false
  s.gold -= Data.REWARD.heal_price
- s.hp = mini(s.max_hp, s.hp + Data.REWARD.heal_amount)
+ s.hp += healing_amount(Data.REWARD.heal_amount)
  s.shop_healed = true
  return true
 
@@ -395,8 +401,8 @@ func buy_potion() -> bool:
 func use_potion() -> bool:
  if s.phase != "battle" or s.potions <= 0 or s.hp >= s.max_hp: return false
  s.potions -= 1
- heal_player(Data.REWARD.potion_heal)
- note("使用治疗药水，恢复 %d 生命。" % Data.REWARD.potion_heal)
+ var restored = heal_player(Data.REWARD.potion_heal)
+ note("使用治疗药水，恢复 %d 生命。" % restored)
  return true
 
 func next_stage() -> void:

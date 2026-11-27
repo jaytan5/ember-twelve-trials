@@ -219,6 +219,9 @@ func run() -> void:
  old_portrait = null
  skin = null
  locked_skin = null
+ ui.settings.menu_music_player.stop()
+ ui.home_view_component.video.stop()
+ await create_timer(0.2).timeout
  ui.queue_free()
  await settle()
  quit(1 if errors else 0)

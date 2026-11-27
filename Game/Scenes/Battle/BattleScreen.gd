@@ -179,7 +179,7 @@ func bind_hero():
  var player = $BattleCanvas/HeroPanel
  player.get_node("HeroHealth").set_health(s.hp, s.max_hp)
  var armor = player.get_node("ArmorBadge")
- bind_button(armor, func(): show_info("角色状态", full_status()))
+ bind_button(armor, show_character_status)
  armor.get_node("ArmorValue").text = str(s.block)
  fit_number(armor.get_node("ArmorValue"), s.block, 100, 22, 1000, 17)
  var statuses = compact_statuses(s)
@@ -194,7 +194,7 @@ func bind_hero():
   slot.get_node("StatusIcon").texture = texture(status.icon)
   slot.get_node("StatusValue").text = str(status.value)
   if str(status.value).length() >= 3: slot.get_node("StatusValue").add_theme_font_size_override("font_size", 13)
-  bind_button(slot, func(): show_info("角色状态", full_status()))
+  bind_button(slot, show_character_status)
  energy = player.get_node("HeroEnergy")
  last_energy = int(host.get_meta("battle_energy", s.energy))
  energy.set_energy(s.energy, s.energy_max, s.energy < last_energy)
@@ -220,9 +220,44 @@ func full_status() -> String:
  var lines: Array = host.battle_view_component.active_status_lines(host.game.s)
  return "当前护甲 %d\n%s" % [host.game.s.block, "\n".join(lines)]
 
-func show_info(title: String, copy: String):
- var body = host.open_modal(title, Vector2(610, 410))
- body.add_child(host.paragraph(copy, 20, host.TEXT))
+func show_character_status() -> void:
+ var art = host.ADVENTURE_UI
+ var body = art.begin(host, "角色状态", Vector2(660, 430), texture("shield"))
+ host.modal.name = "CharacterStatusDialog"
+ var paper = art.paper(host)
+ paper.size_flags_vertical = Control.SIZE_EXPAND_FILL
+ body.add_child(paper)
+ var content = host.column(12)
+ paper.add_child(content)
+
+ var armor = art.inset(host)
+ content.add_child(armor)
+ var armor_row = host.row()
+ armor.add_child(armor_row)
+ var armor_caption = host.label("当前护甲", 20, art.WOOD)
+ armor_caption.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+ armor_caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+ armor_row.add_child(armor_caption)
+ var armor_value = host.label(str(host.game.s.block), 28, art.RED)
+ armor_value.name = "CurrentArmorValue"
+ armor_row.add_child(armor_value)
+
+ var scroll = ScrollContainer.new()
+ scroll.name = "CharacterStatusScroll"
+ scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+ scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+ content.add_child(scroll)
+ art.scroll_skin(host, scroll)
+ var effects = host.column(8)
+ effects.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+ scroll.add_child(effects)
+ var lines: Array[String] = host.battle_view_component.active_status_lines(host.game.s)
+ if lines.is_empty():
+  effects.add_child(art.note(host, "当前没有额外状态。", 18))
+ for line in lines:
+  var effect_row = art.paper(host, 10, true)
+  effect_row.add_child(host.paragraph(line, 18, art.WOOD))
+  effects.add_child(effect_row)
 
 func bind_actions():
  var actions = $BattleCanvas/BattleActions

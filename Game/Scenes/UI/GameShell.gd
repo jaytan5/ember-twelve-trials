@@ -18,6 +18,12 @@ const BATTLE_TITLE_FONT = preload("res://Game/Assets/Fonts/战斗界面标题粗
 const BATTLE_READING_FONT = preload("res://Game/Assets/Fonts/战斗界面正文粗体.tres")
 const NEW_ADVENTURE_DIALOG = preload("res://Game/Scenes/UI/NewAdventureDialog.gd")
 const ADVENTURE_UI = preload("res://Game/Scenes/UI/AdventureUI.gd")
+const RELIC_EMBLEM = preload("res://Game/Assets/UI/BattleHD/relic_collection.svg")
+const RELIC_ICONS = {
+ "fang": preload("res://Game/Assets/UI/Adventure/遗物/进阶宝石.png"),
+ "shell": preload("res://Game/Assets/UI/Adventure/遗物/连击齿轮.png"),
+ "spikes": preload("res://Game/Assets/UI/Adventure/遗物/逆命护符.png"),
+}
 var mainmenu_view_component = preload("res://Game/Scenes/MainMenu/MainMenuView.tscn").instantiate()
 var battle_view_component = preload("res://Game/Scenes/Battle/BattleView.tscn").instantiate()
 var map_view_component = preload("res://Game/Scenes/Map/MapView.tscn").instantiate()
@@ -88,7 +94,7 @@ func box(fill: Color, border: Color = Color.TRANSPARENT, radius: int = 14, paddi
  return style
 
 func battle_typography(node: Control, reading: bool = false) -> void:
- if screen != "run" or game.s.get("phase", "") != "battle": return
+ if is_instance_valid(modal) or screen != "run" or game.s.get("phase", "") != "battle": return
  node.add_theme_font_override("font", BATTLE_READING_FONT if reading else BATTLE_TITLE_FONT)
  preload("res://Game/Scenes/Battle/Components/BattleTypography.gd").apply(node,node.get_theme_color("font_color"))
 
@@ -262,7 +268,12 @@ func page_heading(kicker: String, heading: String, desc: String) -> void:
 func build_reward() -> void:
  var s = game.s
  var boss: bool = game.is_boss_stage()
- page_heading("VICTORY  /  第 %d 关完成" % s.stage, "Boss 已倒下。收下战利品。" if boss else "战斗胜利，让卡组更进一步。", "获得 %d 金币%s。选择一张加入卡组，也可以跳过以保持精简。" % [s.last_gold, "，并恢复 %d 生命" % Data.REWARD.boss_heal if boss else ""])
+ var reward_text = "获得 %d 金币。" % s.last_gold
+ if s.get("last_heal", 0) > 0:
+  reward_text += "恢复 %d 生命。" % s.last_heal
+ elif boss and not s.has("last_heal"):
+  reward_text += "当前生命 %d/%d。" % [s.hp, s.max_hp]
+ page_heading("VICTORY  /  第 %d 关完成" % s.stage, "Boss 已倒下。收下战利品。" if boss else "战斗胜利，让卡组更进一步。", reward_text + "选择一张加入卡组，也可以跳过以保持精简。")
  var center = CenterContainer.new()
  center.size_flags_vertical = Control.SIZE_EXPAND_FILL
  var cards = row(24)
@@ -350,7 +361,7 @@ func build_camp() -> void:
   stock.add_child(item)
  shop_box.add_child(stock)
  var services = row(10)
- var heal = button("治疗 +%d\n%d 金币" % [Data.REWARD.heal_amount, Data.REWARD.heal_price], func():
+ var heal = button("治疗 +%d\n%d 金币" % [game.healing_amount(Data.REWARD.heal_amount), Data.REWARD.heal_price], func():
   if game.buy_heal():
    message = "商店治疗完成。"
    commit())
@@ -367,11 +378,14 @@ func build_camp() -> void:
  content.add_child(shop)
  layout.add_child(content)
  layout.add_child(button("前往第 %d 关 · %s  →" % [s.stage + 1, Data.STAGE_NAMES[s.stage]], func():
-  if not s.camp_used and (s.hp < s.max_hp or (game.can_forge() and has_upgradeable())):
-   show_unused_camp_warning()
-  else: advance(), true))
+  if not show_unused_camp_warning(): advance(), true))
 
-func show_unused_camp_warning() -> void:
+func show_unused_camp_warning() -> bool:
+ if game.s.get("phase", "") != "camp": return false
+ var offers := PackedStringArray()
+ if not game.s.camp_used and game.rest_amount() > 0: offers.append("休息")
+ if game.can_forge() and has_upgradeable(): offers.append("升级一张牌")
+ if offers.is_empty(): return false
  var body = ADVENTURE_UI.begin(self, "营火机会还未使用", Vector2(780, 418), ADVENTURE_UI.CAMP_ICON)
  modal.name = "UnusedCampDialog"
  var paper = ADVENTURE_UI.paper(self, 22)
@@ -380,7 +394,7 @@ func show_unused_camp_warning() -> void:
  var content = column(16)
  paper.add_child(content)
  content.add_child(ADVENTURE_UI.heading(self, "休整之后，再出发。", 27))
- content.add_child(paragraph(("你仍可以免费休息或升级一张牌。" if game.can_forge() else "你仍可以免费休息，恢复生命。") + "\n也可以保留当前状态，直接进入下一关。", 21, ADVENTURE_UI.WOOD))
+ content.add_child(paragraph("你仍可以免费%s。\n也可以保留当前状态，直接进入下一关。" % "或".join(offers), 21, ADVENTURE_UI.WOOD))
  content.add_child(ADVENTURE_UI.note(self, "每关一次免费机会，休息与锻造二选一。", 16))
  var actions = row(18)
  actions.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -391,7 +405,8 @@ func show_unused_camp_warning() -> void:
  proceed.name = "ContinueWithoutCamp"
  actions.add_child(proceed)
  body.add_child(actions)
- back.grab_focus.call_deferred()
+ back.grab_focus()
+ return true
 
 func has_upgradeable() -> bool:
  for id in game.s.deck:
@@ -659,36 +674,49 @@ func close_modal() -> void:
   modal.queue_free()
  modal = null
 
-func show_deck(mode: String) -> void:
+func show_deck(mode: String, scroll_position: int = 0) -> void:
  if mode == "view":
   show_deck_manager()
   return
  if mode != "upgrade": return
- var heading = "永久卡组 · %d 张" % game.s.deck.size()
- if mode == "upgrade": heading = "选择一张卡升级 · 营火免费锻造"
- var content = open_modal(heading)
- if mode == "upgrade": content.add_child(paragraph("点击卡牌查看升级前后变化，再确认锻造。", 16))
- var scroll = ScrollContainer.new()
- scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
- scroll.custom_minimum_size.y = 490
- var grid = GridContainer.new()
- grid.columns = 4
- grid.add_theme_constant_override("h_separation", 16)
- grid.add_theme_constant_override("v_separation", 16)
+ var grid = open_card_grid("营火锻造 · 选择一张卡", ADVENTURE_UI.CAMP_ICON, "点击卡牌查看升级前后变化，再确认锻造。")
+ modal.name = "ForgePicker"
+ var scroll: ScrollContainer = grid.get_parent()
  for i in range(game.s.deck.size()):
   var id: String = game.s.deck[i]
-  var action = func(): show_card_info(id)
-  if mode == "upgrade": action = func(): confirm_deck_change(i, "upgrade")
-  var view = card_view(id, action, "", mode == "upgrade" and id.ends_with("+"))
-  view.custom_minimum_size.x = 225
-  grid.add_child(view)
- scroll.add_child(grid)
- content.add_child(scroll)
+  var card = ADVENTURE_UI.card(self, id, func(): confirm_deck_change(i, mode, scroll.scroll_vertical), Vector2(273, 304), id.ends_with("+"))
+  card.name = "ForgeCard_%d" % i
+  grid.add_child(card)
+ ADVENTURE_UI.restore_scroll(scroll, scroll_position)
 
-func confirm_deck_change(index: int, mode: String) -> void:
+func open_card_grid(title_value: String, icon: Texture2D, guidance: String) -> GridContainer:
+ var body = ADVENTURE_UI.begin(self, title_value, Vector2(1280, 820), icon)
+ var paper = ADVENTURE_UI.paper(self)
+ paper.size_flags_vertical = Control.SIZE_EXPAND_FILL
+ body.add_child(paper)
+ var content = column(14)
+ paper.add_child(content)
+ if not guidance.is_empty():
+  content.add_child(ADVENTURE_UI.note(self, guidance, 18))
+ var scroll = ScrollContainer.new()
+ scroll.name = "AdventureCardScroll"
+ scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+ scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+ ADVENTURE_UI.scroll_skin(self, scroll)
+ content.add_child(scroll)
+ var grid = GridContainer.new()
+ grid.columns = 4
+ grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+ grid.add_theme_constant_override("h_separation", 14)
+ grid.add_theme_constant_override("v_separation", 14)
+ scroll.add_child(grid)
+ return grid
+
+func confirm_deck_change(index: int, mode: String, scroll_position: int = 0) -> void:
  if mode != "upgrade": return
  var id: String = game.s.deck[index]
- var content = ADVENTURE_UI.begin(self, "锻造确认", Vector2(1060, 686))
+ var back_action = show_deck.bind(mode, scroll_position)
+ var content = ADVENTURE_UI.begin(self, "锻造确认", Vector2(1060, 686), ADVENTURE_UI.CARD_ICON, back_action)
  modal.name = "ForgeConfirmation"
  var paper = ADVENTURE_UI.paper(self)
  paper.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -704,13 +732,15 @@ func confirm_deck_change(index: int, mode: String) -> void:
    arrow.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
    cards.add_child(arrow)
   var stack = column(10)
-  stack.add_child(ADVENTURE_UI.heading(self, "锻造后" if version.ends_with("+") else "当前卡牌", 21))
+  var caption = ADVENTURE_UI.heading(self, "锻造后" if version.ends_with("+") else "当前卡牌", 21)
+  caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+  stack.add_child(caption)
   stack.add_child(ADVENTURE_UI.card(self, version, func(): pass, Vector2(386, 323)))
   cards.add_child(stack)
  inside.add_child(cards)
  var actions = row(18)
  actions.alignment = BoxContainer.ALIGNMENT_CENTER
- var cancel = ADVENTURE_UI.button(self, "返回选卡", func(): show_deck(mode), false, Vector2(280, 68))
+ var cancel = ADVENTURE_UI.button(self, "返回选卡", back_action, false, Vector2(280, 68))
  cancel.name = "CancelForge"
  actions.add_child(cancel)
  var confirm = ADVENTURE_UI.button(self, "确认锻造", func():
@@ -721,11 +751,11 @@ func confirm_deck_change(index: int, mode: String) -> void:
  confirm.name = "ConfirmForge"
  actions.add_child(confirm)
  content.add_child(actions)
- cancel.grab_focus.call_deferred()
+ cancel.grab_focus()
 
-func show_card_info(id: String) -> void:
+func show_card_info(id: String, back_action: Callable = Callable()) -> void:
  var c = Data.card(id)
- var content = ADVENTURE_UI.begin(self, c.name, Vector2(880, 720))
+ var content = ADVENTURE_UI.begin(self, c.name, Vector2(880, 720), ADVENTURE_UI.CARD_ICON, back_action)
  modal.name = "CardInfoDialog"
  var paper = ADVENTURE_UI.paper(self)
  paper.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -742,34 +772,73 @@ func show_card_info(id: String) -> void:
  copy.add_child(ADVENTURE_UI.note(self, "费用：%s 能量  ·  %s" % [Data.cost_text(c), c.kind], 18))
  var scroll = ScrollContainer.new()
  scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+ scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+ ADVENTURE_UI.scroll_skin(self, scroll)
  copy.add_child(scroll)
  scroll.add_child(paragraph(Data.describe(c), 20, ADVENTURE_UI.WOOD))
 
-func show_pile(title_value: String, pile: Array) -> void:
- var content = open_modal(title_value)
- var scroll = ScrollContainer.new()
- scroll.custom_minimum_size.y = 500
- scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
- var grid = GridContainer.new()
- grid.columns = 4
- grid.add_theme_constant_override("h_separation", 16)
- grid.add_theme_constant_override("v_separation", 16)
+func show_pile(title_value: String, pile: Array, scroll_position: int = 0) -> void:
+ var title = "%s · %d 张" % [title_value.get_slice(" · ", 0), pile.size()]
+ var grid = open_card_grid(title, ADVENTURE_UI.CARD_ICON, "点击卡牌可查看详情。" if not pile.is_empty() else "")
+ modal.name = "PileDialog"
+ var scroll: ScrollContainer = grid.get_parent()
+ if pile.is_empty():
+  grid.columns = 1
+  grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
+  var empty = label("这里还没有卡牌。", 20, ADVENTURE_UI.MUTED_INK)
+  empty.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+  empty.size_flags_vertical = Control.SIZE_EXPAND_FILL
+  empty.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+  empty.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+  grid.add_child(empty)
+  return
  var sorted = pile.duplicate()
  sorted.sort()
- for id in sorted: grid.add_child(card_view(id, func(): show_card_info(id)))
- if pile.is_empty(): grid.add_child(label("这里还没有卡牌。", 20, MUTED))
- scroll.add_child(grid)
- content.add_child(scroll)
-
-func relic_details() -> String:
- var details: Array[String] = []
- for id in game.s.relics:
-  details.append("%s：%s" % [Data.RELICS[id].name, Data.RELICS[id].desc])
- return "\n\n".join(details)
+ for i in range(sorted.size()):
+  var id: String = sorted[i]
+  var card = ADVENTURE_UI.card(self, id, func():
+   show_card_info(id, show_pile.bind(title_value, pile, scroll.scroll_vertical)), Vector2(273, 304))
+  card.name = "PileCard_%d" % i
+  grid.add_child(card)
+ ADVENTURE_UI.restore_scroll(scroll, scroll_position)
 
 func show_relics() -> void:
- var content = open_modal("本局遗物", Vector2(750, 560))
- content.add_child(paragraph(relic_details(), 19, TEXT))
+ var body = ADVENTURE_UI.begin(self, "本局遗物", Vector2(820, 510), RELIC_EMBLEM)
+ modal.name = "RelicDialog"
+ var paper = ADVENTURE_UI.paper(self)
+ paper.size_flags_vertical = Control.SIZE_EXPAND_FILL
+ body.add_child(paper)
+ var scroll = ScrollContainer.new()
+ scroll.name = "RelicScroll"
+ scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+ ADVENTURE_UI.scroll_skin(self, scroll)
+ paper.add_child(scroll)
+ var relics = column(10)
+ relics.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+ scroll.add_child(relics)
+ for id in game.s.relics:
+  var relic: Dictionary = Data.RELICS.get(id, {})
+  if relic.is_empty(): continue
+  var item = ADVENTURE_UI.inset(self)
+  item.name = "Relic_" + id
+  relics.add_child(item)
+  var line = row(15)
+  item.add_child(line)
+  var icon = TextureRect.new()
+  icon.name = "RelicIcon"
+  icon.texture = RELIC_ICONS.get(id, RELIC_EMBLEM)
+  icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+  icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+  icon.custom_minimum_size = Vector2(64, 64)
+  icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+  line.add_child(icon)
+  var copy = column(4)
+  copy.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+  line.add_child(copy)
+  copy.add_child(ADVENTURE_UI.heading(self, relic.name, 24))
+  copy.add_child(paragraph(relic.desc, 18, ADVENTURE_UI.WOOD))
+ if relics.get_child_count() == 0:
+  relics.add_child(ADVENTURE_UI.note(self, "本局还没有获得遗物。", 19))
 
 func show_stage(stage: int) -> void:
  var content = open_modal("第 %d 关 · %s" % [stage, Data.STAGE_NAMES[stage - 1]], Vector2(650, 400))
@@ -845,11 +914,26 @@ func open_new_routes() -> void:
 
 func open_continue_routes() -> void:
  if not game.load_run():
-  message = "存档无法读取。可以开始新冒险。"
+  message = "存档无法读取。"
   render()
-  var body = open_modal("无法继续游戏", Vector2(550, 270))
-  body.add_child(paragraph(message, 18))
-  body.add_child(button("开始新的游戏", open_new_routes, true))
+  var body = ADVENTURE_UI.begin(self, "无法继续游戏", Vector2(680, 330), ADVENTURE_UI.BOOK_ICON)
+  modal.name = "ContinueFailedDialog"
+  var paper = ADVENTURE_UI.paper(self, 22)
+  paper.size_flags_vertical = Control.SIZE_EXPAND_FILL
+  body.add_child(paper)
+  var explanation = paragraph("存档无法读取。你可以返回主菜单，或开始新的冒险。", 21, ADVENTURE_UI.WOOD)
+  explanation.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+  paper.add_child(explanation)
+  var actions = row(18)
+  actions.alignment = BoxContainer.ALIGNMENT_CENTER
+  body.add_child(actions)
+  var back = ADVENTURE_UI.button(self, "返回主菜单", close_modal, false, Vector2(244, 60))
+  back.name = "ReturnFromContinueFailure"
+  actions.add_child(back)
+  var start = ADVENTURE_UI.button(self, "开始新冒险", open_new_routes, true, Vector2(244, 60))
+  start.name = "StartNewAdventure"
+  actions.add_child(start)
+  back.grab_focus()
   return
  resuming = true
  selected_route = game.s.route

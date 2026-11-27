@@ -40,6 +40,6 @@ func _ready():
  set_state(0,20,82,82)
 func set_state(quantity: int, heal: int, hp: int, maximum: int, busy: bool = false, wording: String = "恢复"):
  count_label.text="×%d" % quantity
- heal_label.text="%s %d" % [wording,heal]
+ heal_label.text="%s %d" % [wording, clampi(maximum - hp, 0, heal)]
  hitbox.disabled=busy or quantity<=0 or hp>=maximum or hp<=0
  modulate=Color(0.65,0.65,0.65) if hitbox.disabled else Color.WHITE

@@ -342,6 +342,10 @@ func test_lifesteal_and_turn() -> void:
  observed.clear()
  await ui.use_battle_potion()
  check(ui.game.s.hp == 68 and observed.size() == 1 and observed[0].kind == "heal", "potion animates healing before committing")
+ ui.game.s.hp = ui.game.s.max_hp - 1
+ ui.render()
+ await settle()
+ check(ui.find_child("BattlePotion", true, false).heal_label.text == "恢复 1", "potion caption shows the healing available before use")
 
 func test_death() -> void:
  await setup()

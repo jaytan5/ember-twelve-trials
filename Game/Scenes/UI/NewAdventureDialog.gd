@@ -62,7 +62,7 @@ static func show(ui: Control) -> void:
  content.add_child(actions)
  cancel.focus_neighbor_right = confirm.get_path()
  confirm.focus_neighbor_left = cancel.get_path()
- cancel.grab_focus.call_deferred()
+ cancel.grab_focus()
 
 static func _title_bar(ui: Control) -> PanelContainer:
  var plaque = PanelContainer.new()

@@ -42,7 +42,7 @@ func build_hero(ui: Control) -> Control:
  status_label.mouse_filter = Control.MOUSE_FILTER_PASS
  status_scroll.add_child(status_label)
  info.add_child(status_scroll)
- var potion = ui.button("药水 ×%d  ·  恢复 %d 生命" % [s.potions, ui.Data.REWARD.potion_heal], ui.use_battle_potion)
+ var potion = ui.button("药水 ×%d  ·  恢复 %d 生命" % [s.potions, ui.game.healing_amount(ui.Data.REWARD.potion_heal)], ui.use_battle_potion)
  potion.add_theme_font_size_override("font_size", 14)
  potion.disabled = s.potions <= 0 or s.hp >= s.max_hp
  info.add_child(potion)

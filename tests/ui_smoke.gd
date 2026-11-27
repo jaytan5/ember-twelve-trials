@@ -116,20 +116,34 @@ func run() -> void:
  ui.game.start_battle()
  ui.render()
  await capture("03-boss")
+ ui.game.s.hp = ui.game.s.max_hp - 1
  for enemy in ui.game.s.enemies: enemy.hp = 0
  ui.game.check_outcome()
  ui.render()
  await capture("04-reward")
+ var reward_labels = ui.layout.find_children("*", "Label", true, false)
+ expect(reward_labels.any(func(item): return item.text.begins_with("获得 ") and item.text.contains("恢复 1 生命")), "boss reward reports the health actually restored")
+ ui.game.s.erase("last_heal")
+ ui.render()
+ reward_labels = ui.layout.find_children("*", "Label", true, false)
+ expect(reward_labels.any(func(item): return item.text.begins_with("获得 ") and item.text.contains("当前生命 %d/%d" % [ui.game.s.hp, ui.game.s.max_hp])), "older reward saves display their known current health")
  ui.game.take_card(0)
  ui.render()
  await capture("05-relic")
  ui.game.take_relic(0)
+ ui.game.s.hp = ui.game.s.max_hp - 1
  ui.render()
  await capture("06-camp")
+ expect(ui.layout.find_children("*", "Button", true, false).any(func(item): return item.text.begins_with("治疗 +1\n")), "shop healing previews the actual gain")
  ui.show_deck("upgrade")
  await capture("07-deck")
  ui.confirm_deck_change(0, "upgrade")
  await capture("08-upgrade")
+ var captions = ui.modal.find_children("*", "Label", true, false).filter(func(item): return item.text in ["当前卡牌", "锻造后"])
+ expect(captions.size() == 2, "forge confirmation labels both card versions")
+ for caption in captions:
+  var face = caption.get_parent().get_child(1)
+  expect(caption.horizontal_alignment == HORIZONTAL_ALIGNMENT_CENTER and absf(caption.get_global_rect().get_center().x - face.get_global_rect().get_center().x) < 1.0, "forge caption centers on its card: " + caption.text)
  ui.close_modal()
  ui.show_help()
  await capture("09-help")
@@ -284,6 +298,15 @@ func test_navigation() -> void:
  expect(ui.game.s == before, "battle-map-battle keeps hand enemies hp and turn")
  await click_node(ui.find_child("DrawPile", true, false))
  expect(is_instance_valid(ui.modal), "vertical draw pile button opens pile")
+ var pile_scroll: ScrollContainer = ui.find_child("AdventureCardScroll", true, false)
+ pile_scroll.scroll_vertical = 220
+ await settle()
+ var pile_offset := pile_scroll.scroll_vertical
+ await click_node(ui.find_child("PileCard_4", true, false))
+ expect(ui.modal.name == "CardInfoDialog", "draw pile card opens its details")
+ await press_key(KEY_ESCAPE)
+ pile_scroll = ui.find_child("AdventureCardScroll", true, false)
+ expect(is_instance_valid(pile_scroll) and pile_offset > 0 and pile_scroll.scroll_vertical == pile_offset, "card detail returns to the scrolled draw pile")
  ui.close_modal()
  ui.return_home()
  await settle()
@@ -323,10 +346,20 @@ func test_navigation() -> void:
  await press_key(KEY_0)
  expect(ui.game.s.played == count + 1 and ui.game.s.hand.size() == 9, "zero hotkey plays tenth card")
  ui.return_home()
+ var path := ProjectSettings.globalize_path(ui.SaveSystem.SAVE_PATH)
+ expect(DirAccess.rename_absolute(path, path + ".tmp") == OK and DirAccess.remove_absolute(path + ".bak") == OK, "set up an interrupted save in the isolated profile")
+ var saved_progress: Dictionary = ui.game.s.duplicate(true)
+ ui.render()
+ await settle()
+ var resume: BaseButton = ui.find_child("HomeContinue", true, false)
+ expect(not resume.disabled, "home enables Continue with only a temporary save")
+ if not resume.disabled:
+  await click_node(resume)
+  expect(ui.resuming and ui.screen == "routes" and ui.game.s == saved_progress, "Continue restores the interrupted adventure")
  ui.open_new_routes()
  ui.confirm_route()
  await settle()
- expect(is_instance_valid(ui.modal), "new adventure asks before replacing existing save")
+ expect(is_instance_valid(ui.modal) and ui.modal.name == "NewAdventureDialog" and ui.game.s == saved_progress, "new adventure asks before replacing a recoverable save")
  ui.close_modal()
  ui.return_home()
 
@@ -410,6 +443,7 @@ func test_deck_drag() -> void:
  expect(is_instance_valid(ui.modal) and ui.game.s.reserve.has("coating+") and ui.game.s.gold == 55, "overflow purchase automatically opens manager")
  await capture("deck-overflow-notice")
  ui.close_modal()
+ await test_card_dialog_returns()
  ui.game.next_stage()
  ui.render()
  ui.show_deck_manager()
@@ -419,6 +453,44 @@ func test_deck_drag() -> void:
  await drag_to(active_card, reserve_zone.get_global_rect().position + Vector2(8, 180), false)
  expect(ui.game.s.deck.size() == 30, "battle manager is read only")
  ui.close_modal()
+
+func dismiss_card_detail(use_escape: bool) -> void:
+ if use_escape: await press_key(KEY_ESCAPE)
+ else: await click_node(ui.find_child("CloseSettingsButton", true, false))
+
+func test_card_dialog_returns() -> void:
+ var deck_before: Array = ui.game.s.deck.duplicate()
+ var original_reserve: Array = ui.game.s.reserve.duplicate()
+ for _i in range(60): ui.game.s.reserve.append("guard")
+ var reserve_before: Array = ui.game.s.reserve.duplicate()
+ for use_escape in [false, true]:
+  ui.show_deck("upgrade")
+  await settle()
+  var picker: ScrollContainer = ui.find_child("AdventureCardScroll", true, false)
+  picker.scroll_vertical = 450
+  await settle()
+  var forge_offset := picker.scroll_vertical
+  await click_node(ui.find_child("ForgeCard_8", true, false))
+  expect(ui.modal.name == "ForgeConfirmation", "scrolled card opens forge confirmation")
+  await dismiss_card_detail(use_escape)
+  picker = ui.find_child("AdventureCardScroll", true, false)
+  expect(is_instance_valid(picker) and forge_offset > 0 and picker.scroll_vertical == forge_offset, "forge dismissal returns to the same scroll position, Escape=%s" % use_escape)
+  expect(not ui.game.s.camp_used and ui.game.s.deck == deck_before, "dismissing a forge preview preserves cards and camp action")
+  ui.close_modal()
+  ui.show_deck_manager()
+  await settle()
+  var reserve: ScrollContainer = ui.find_child("ReserveScroll", true, false)
+  reserve.scroll_vertical = 150
+  await settle()
+  var reserve_offset := reserve.scroll_vertical
+  await click_node(ui.find_child("ReserveCard18", true, false))
+  expect(ui.find_child("ReserveScroll", true, false) == null, "reserve card opens its detail")
+  await dismiss_card_detail(use_escape)
+  reserve = ui.find_child("ReserveScroll", true, false)
+  expect(is_instance_valid(reserve) and reserve_offset > 0 and reserve.scroll_vertical == reserve_offset, "card detail dismissal returns to the same reserve position, Escape=%s" % use_escape)
+  expect(ui.game.s.deck == deck_before and ui.game.s.reserve == reserve_before, "dismissing a card detail preserves both zones")
+  ui.close_modal()
+ ui.game.s.reserve = original_reserve
 
 func test_difficulty_ui() -> void:
  for difficulty in ["easy", "normal", "hard", "legendary"]:

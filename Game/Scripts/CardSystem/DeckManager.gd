@@ -83,7 +83,7 @@ func show_screen(host: Control, notice: String = "", keep_scroll: bool = false) 
   for target in [frame, content, scroll, grid]:
    target.set_drag_forwarding(Callable(), func(_pos, data): return accepts(data, zone), func(_pos, data): drop_card(data, zone))
   panes.add_child(frame)
-  scroll.set_deferred("scroll_vertical", offsets[zone])
+  ART.restore_scroll(scroll, offsets[zone])
  body.add_child(panes)
  var footer = ui.row(14)
  ui.spacer(footer)
@@ -147,7 +147,8 @@ func inspect_card(source: String, index: int) -> void:
  remember_scroll()
  var id: String = ui.game.s[source][index]
  var c = Data.card(id)
- var body = ART.begin(ui, "卡牌详情", Vector2(800, 570))
+ var back_action = show_screen.bind(ui, "", true)
+ var body = ART.begin(ui, "卡牌详情", Vector2(800, 570), ART.CARD_ICON, back_action)
  var paper = ART.paper(ui)
  paper.size_flags_vertical = Control.SIZE_EXPAND_FILL
  body.add_child(paper)
@@ -163,4 +164,4 @@ func inspect_card(source: String, index: int) -> void:
   move_button.disabled = not ui.game.can_move_card(source, index, destination)
   body.add_child(move_button)
   if move_button.disabled: body.add_child(ui.paragraph("出战卡组最多 30 张、至少 15 张，请先调整其他卡牌。", 16, ART.PAPER))
- body.add_child(ART.button(ui, "返回卡组管理", func(): show_screen(ui, "", true)))
+ body.add_child(ART.button(ui, "返回卡组管理", back_action))

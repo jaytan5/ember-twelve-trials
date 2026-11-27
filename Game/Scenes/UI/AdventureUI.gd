@@ -76,6 +76,11 @@ static func scroll_skin(ui: Control, scroll: ScrollContainer) -> void:
  bar.add_theme_stylebox_override("grabber_highlight", ui.settings_view_component._style(GOLD_LIGHT, GOLD, 6, 2, 1))
  bar.add_theme_stylebox_override("grabber_pressed", ui.settings_view_component._style(Color("bc863b"), WOOD, 6, 2, 1))
 
+static func restore_scroll(scroll: ScrollContainer, offset: int) -> void:
+ if offset <= 0: return
+ # The scrollbar range is calculated on the new container's first layout pass.
+ scroll.sort_children.connect(scroll.set_deferred.bind("scroll_vertical", offset), CONNECT_ONE_SHOT)
+
 static func name_button(ui: Control, node: Button, route: String, upgraded: bool) -> void:
  var tint = _route_color(route)
  var normal = ui.settings_view_component._style(PAPER_LIGHT, tint, 9, 5, 1, 2)
